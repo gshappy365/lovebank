@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="爱情银行当前版本界面原型：三种首页信息架构，用于比较时间线、媒体拼贴和共同回看。">
+  <title>爱情银行 · 当前版本界面原型</title>
+  <!--
+    PROTOTYPE — 三种“当前版本首页”界面变体，使用 ?variant=a|b|c 切换。
+    目标问题：三年共同档案的第一屏，应该先让两个人看见时间、媒体，还是共同回看？
+    这是一次性本地界面探索，不是生产实现；状态只保存在当前页面内。
+  -->
+  <style>
+    :root {
+      --paper: #f5f2ec;
+      --paper-deep: #ebe6dd;
+      --surface: rgba(255, 253, 248, .9);
+      --surface-solid: #fffdf8;
+      --ink: #20252b;
+      --ink-soft: #4e555b;
+      --muted: #7e8589;
+      --line: #ded9d0;
+      --line-strong: #c9c1b5;
+      --red: #da6b58;
+      --red-deep: #b84f43;
+      --red-soft: #f4dcd5;
+      --blue: #687ea7;
+      --blue-soft: #e3e8f2;
+      --sage: #73927d;
+      --sage-soft: #e0ebe1;
+      --gold: #b98a47;
+      --gold-soft: #f1e5c9;
+      --plum: #81738f;
+      --plum-soft: #e8e0ea;
+      --shadow: 0 18px 55px rgba(51, 43, 34, .08);
+      --shadow-small: 0 7px 24px rgba(51, 43, 34, .07);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 9px;
+      --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-width: 320px; background: var(--paper); }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 13% 2%, rgba(220, 170, 142, .15), transparent 28rem),
+        radial-gradient(circle at 92% 11%, rgba(141, 160, 193, .12), transparent 25rem),
+        var(--paper);
+      font: 15px/1.65 var(--sans);
+      letter-spacing: .01em;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    button { color: inherit; }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(104, 126, 167, .38);
+      outline-offset: 3px;
+    }
+
+    .page {
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      padding: 18px 30px 132px;
+    }
+
+    .prototype-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .prototype-note::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 0 4px var(--red-soft);
+      content: "";
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 0 2px 22px;
+      border-bottom: 1px solid rgba(201, 193, 181, .7);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 220px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid rgba(184, 79, 67, .24);
+      border-radius: 13px 13px 13px 4px;
+      color: var(--red-deep);
+      background: linear-gradient(135deg, #f6dcd4, #efd0c7);
+      font-size: 20px;
+      box-shadow: 0 7px 18px rgba(184, 79, 67, .12);
+    }
+
+    .brand-name {
+      font-family: var(--serif);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+
+    .brand-sub {
+      margin-top: -2px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .top-actions, .member-stack, .button-row, .chip-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .member-stack { margin-right: 6px; }
+
+    .avatar {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      margin-left: -7px;
+      place-items: center;
+      border: 2px solid var(--paper);
+      border-radius: 50%;
+      color: #fff;
+      background: #8395b3;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .avatar:first-child { margin-left: 0; background: #d6826d; }
+
+    .avatar-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .button, .icon-button, .text-button, .year-button, .month-button, .day-link {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .button:hover { transform: translateY(-1px); }
+
+    .button.primary {
+      color: #fffaf6;
+      background: var(--red-deep);
+      box-shadow: 0 7px 16px rgba(184, 79, 67, .2);
+    }
+
+    .button.primary:hover { background: #a9443b; }
+
+    .button.quiet {
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 248, .68);
+    }
+
+    .button.quiet:hover { background: var(--surface-solid); }
+
+    .privacy-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink-soft);
+      background: rgba(255, 253, 248, .62);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .privacy-button:hover, .privacy-button.active {
+      border-color: #caa69c;
+      color: var(--red-deep);
+      background: #fff5f1;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sage);
+      box-shadow: 0 0 0 3px var(--sage-soft);
+    }
+
+    .privacy-button.active .status-dot {
+      background: var(--red);
+      box-shadow: 0 0 0 3px var(--red-soft);
+    }
+
+    .eyebrow {
+      margin-bottom: 10px;
+      color: var(--red-deep);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .15em;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1, h2, h3 { font-family: var(--serif); font-weight: 700; }
+
+    h1 {
+      max-width: 760px;
+      margin-bottom: 13px;
+      font-size: clamp(36px, 4.6vw, 68px);
+      line-height: 1.11;
+      letter-spacing: -.045em;
+    }
+
+    h2 {
+      margin-bottom: 7px;
+      font-size: clamp(25px, 3vw, 42px);
+      line-height: 1.2;
+      letter-spacing: -.03em;
+    }
+
+    h3 { margin-bottom: 6px; font-size: 22px; line-height: 1.25; }
+
+    .lede {
+      max-width: 620px;
+      margin-bottom: 0;
+      color: var(--ink-soft);
+      font-size: 16px;
+    }
+
+    .muted { color: var(--muted); }
+
+    .small { font-size: 12px; }
+
+    .surface {
+      border: 1px solid rgba(222, 217, 208, .88);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: var(--shadow-small);
+      backdrop-filter: blur(12px);
+    }
+
+    .tag, .legend, .state-pill, .source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    .tag { color: var(--ink-soft); background: #eeeae2; }
+    .tag.red, .state-pill.confirmed { color: #995046; background: var(--red-soft); }
+    .tag.blue { color: #536b98; background: var(--blue-soft); }
+    .tag.sage { color: #5d7b67; background: var(--sage-soft); }
+    .tag.gold, .state-pill.candidate { color: #8f6934; background: var(--gold-soft); }
+    .tag.plum { color: #6f5e7d; background: var(--plum-soft); }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .state-pill.candidate { border: 1px dashed #c6a46f; background: transparent; }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+
+    .section-heading h3 { margin: 0; }
+
+    .text-button {
+      padding: 2px 0;
+      color: var(--red-deep);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .text-button:hover { text-decoration: underline; }
+
+    .state-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 15px;
+      border: 1px solid rgba(104, 126, 167, .18);
+      border-radius: var(--radius-md);
+      color: #5e6c87;
+      background: rgba(227, 232, 242, .54);
+      font-size: 12px;
+    }
+
+    .state-note strong { display: block; margin-bottom: 2px; color: #4f638d; }
+
+    .state-note .note-icon {
+      display: grid;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--blue);
+      font-size: 11px;
+    }
+
+    .legend { color: var(--muted); background: transparent; padding-left: 0; }
+    .legend .solid { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
+    .legend .dashed { width: 9px; height: 9px; border: 1px dashed var(--gold); border-radius: 50%; }
+
+    /* Variant A — archive spine */
+    .variant-a { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 30px; padding-top: 42px; }
+
+    .year-rail {
+      position: sticky;
+      top: 20px;
+      align-self: start;
+      padding: 15px 7px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: rgba(255, 253, 248, .62);
+    }
+
+    .rail-label {
+      margin: 0 0 14px 8px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .13em;
+      writing-mode: vertical-rl;
+    }
+
+    .year-button {
+      display: block;
+      width: 100%;
+      padding: 15px 5px;
+      border-radius: 15px;
+      color: var(--muted);
+      background: transparent;
+      font-family: var(--serif);
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    .year-button:hover { color: var(--red-deep); background: #f9eee9; }
+    .year-button.active { color: #fff8f1; background: var(--red-deep); box-shadow: 0 7px 16px rgba(184, 79, 67, .2); }
+
+    .archive-main { min-width: 0; }
+
+    .archive-hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 35px;
+      margin-bottom: 33px;
+    }
+
+    .archive-hero .hero-actions { padding-bottom: 5px; text-align: right; }
+
+    .hero-caption {
+      display: block;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      overflow: hidden;
+      margin-bottom: 28px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--line);
+    }
+
+    .metric {
+      min-height: 105px;
+      padding: 18px 21px;
+      background: rgba(255, 253, 248, .74);
+    }
+
+    .metric-number { display: block; margin-bottom: 2px; font-family: var(--serif); font-size: 31px; line-height: 1.1; }
+    .metric-label { color: var(--muted); font-size: 12px; }
+    .metric-caption { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 11px; }
+
+    .year-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 15px;
+    }
+
+    .year-summary h3 { margin: 0; font-size: 27px; }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .month-card {
+      position: relative;
+      min-height: 157px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      color: var(--ink);
+      background: rgba(255, 253, 248, .72);
+      cursor: pointer;
+      text-align: left;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .month-card:hover { transform: translateY(-2px); border-color: #c8aca1; background: #fffdf8; }
+    .month-card.active { border-color: var(--red); background: #fff8f3; box-shadow: inset 0 0 0 1px var(--red-soft); }
+
+    .month-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .month-name { font-family: var(--serif); font-size: 20px; }
+    .month-count { color: var(--muted); font-size: 11px; }
+    .month-calendar { display: flex; align-items: flex-end; gap: 4px; height: 48px; margin: 19px 0 12px; }
+    .month-calendar span { flex: 1; min-width: 5px; border-radius: 5px 5px 2px 2px; background: #eee7de; }
+    .month-calendar span:nth-child(1) { height: 28%; }
+    .month-calendar span:nth-child(2) { height: 51%; }
+    .month-calendar span:nth-child(3) { height: 41%; }
+    .month-calendar span:nth-child(4) { height: 78%; }
+    .month-calendar span:nth-child(5) { height: 37%; }
+    .month-calendar span:nth-child(6) { height: 68%; }
+    .month-calendar span:nth-child(7) { height: 44%; }
+    .month-card.active .month-calendar span:nth-child(-n+6) { background: #e6b4a8; }
+    .month-card:not(.active) .month-calendar span:nth-child(4n) { background: #dce3ec; }
+    .month-foot { display: flex; gap: 9px; color: var(--muted); font-size: 11px; }
+    .month-foot b { color: var(--ink-soft); font-weight: 600; }
+
+    .archive-lower {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(290px, .85fr);
+      gap: 16px;
+      margin-top: 32px;
+    }
+
+    .day-list, .candidate-panel { padding: 21px; }
+
+    .day-row {
+      display: grid;
+      grid-template-columns: 75px minmax(0, 1fr) auto;
+      gap: 15px;
+      align-items: center;
+      padding: 16px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .day-row:first-of-type { border-top: 0; }
+    .day-date { color: var(--muted); font-size: 12px; }
+    .day-title { margin-bottom: 2px; font-family: var(--serif); font-size: 18px; }
+    .day-meta { color: var(--muted); font-size: 11px; }
+    .day-link { padding: 5px 0; color: var(--red-deep); background: transparent; font-size: 12px; font-weight: 700; }
+    .candidate-panel { background: #fffaf0; }
+    .candidate-panel .section-heading { margin-bottom: 7px; }
+    .candidate-explain { margin-bottom: 17px; color: var(--ink-soft); font-size: 12px; }
+
+    .candidate-item {
+      padding: 13px 0;
+      border-top: 1px dashed #d9c7a7;
+    }
+
+    .candidate-item:first-of-type { border-top: 0; }
+    .candidate-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .candidate-date strong { font-family: var(--serif); font-size: 18px; }
+    .candidate-item p { margin-bottom: 10px; color: var(--ink-soft); font-size: 12px; }
+
+    /* Variant B — media collage */
+    .variant-b { padding-top: 40px; }
+
+    .media-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(310px, .72fr);
+      gap: 30px;
+      align-items: end;
+      margin-bottom: 29px;
+    }
+
+    .month-switcher {
+      display: flex;
+      justify-content: flex-end;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .month-button {
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 253, 248, .55);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .month-button.active { border-color: var(--red); color: var(--red-deep); background: #fff5f1; }
+
+    .media-layout {
+      display: grid;
+      grid-template-columns: 158px minmax(0, 1fr) 300px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .media-index { padding: 18px 14px; }
+    .index-kicker { margin: 0 0 17px; color: var(--muted); font-size: 11px; letter-spacing: .08em; }
+    .index-day { display: block; width: 100%; padding: 10px 10px 11px; border: 0; border-left: 2px solid transparent; color: var(--muted); background: transparent; cursor: pointer; text-align: left; }
+    .index-day:hover { color: var(--red-deep); }
+    .index-day.active { border-left-color: var(--red); color: var(--ink); background: #fff5f1; }
+    .index-day strong { display: block; font-family: var(--serif); font-size: 18px; font-weight: 700; }
+    .index-day span { display: block; margin-top: 2px; font-size: 11px; }
+
+    .collage-panel { padding: 17px; }
+    .collage-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 2px 3px 16px; }
+    .collage-head h3 { margin: 0; font-size: 23px; }
+    .collage-head span { color: var(--muted); font-size: 11px; }
+    .date-divider { display: flex; align-items: center; gap: 9px; margin: 15px 2px 9px; color: var(--muted); font-size: 11px; }
+    .date-divider::after { height: 1px; flex: 1; background: var(--line); content: ""; }
+
+    .collage-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-auto-rows: 66px;
+      gap: 7px;
+    }
+
+    .media-tile {
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      isolation: isolate;
+      text-align: left;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .media-tile:hover { z-index: 2; transform: scale(1.025); box-shadow: 0 8px 22px rgba(45, 35, 31, .16); }
+    .media-tile.active { box-shadow: 0 0 0 3px var(--red), 0 8px 20px rgba(184, 79, 67, .19); }
+    .media-tile.span-2 { grid-column: span 2; grid-row: span 2; }
+    .media-tile.span-wide { grid-column: span 3; }
+    .media-tile .media-art { position: absolute; inset: 0; transition: filter .2s ease; }
+    .media-tile .media-art::before, .media-tile .media-art::after { position: absolute; border-radius: 50%; content: ""; }
+    .media-tile .media-art::before { width: 75%; height: 110%; right: -20%; bottom: -44%; background: rgba(255,255,255,.25); }
+    .media-tile .media-art::after { width: 42%; height: 42%; top: -15%; left: 14%; background: rgba(255,255,255,.2); }
+    .art-coffee { background: linear-gradient(135deg, #dbb294, #725b55 72%); }
+    .art-river { background: linear-gradient(145deg, #9fc0c6 4%, #e5bc8e 57%, #8e9d9a); }
+    .art-table { background: linear-gradient(135deg, #e3ca9e, #9a6b4f 66%, #454b43); }
+    .art-window { background: linear-gradient(135deg, #cbd8e5, #f2e0c7 56%, #8795ad); }
+    .art-night { background: linear-gradient(145deg, #4c596f, #222c45 64%, #bb7c69); }
+    .art-home { background: linear-gradient(135deg, #d6c7b3, #a795a4 58%, #536374); }
+    .art-chat { background: repeating-linear-gradient(0deg, #d9e1ed 0 8px, #f6f7f5 8px 14px), #d9e1ed; }
+    .art-audio { background: linear-gradient(135deg, #c6b3cf, #766681); }
+    .media-tile .tile-type { position: absolute; z-index: 1; top: 7px; left: 8px; padding: 3px 6px; border-radius: 999px; color: rgba(255,255,255,.92); background: rgba(26, 28, 31, .42); font-size: 10px; line-height: 1.2; }
+    .media-tile .tile-bottom { position: absolute; z-index: 1; right: 8px; bottom: 7px; left: 8px; display: flex; justify-content: space-between; gap: 5px; color: #fff; font-size: 10px; text-shadow: 0 1px 5px rgba(0,0,0,.45); }
+    .media-tile .tile-bottom .duration { padding: 2px 5px; border-radius: 5px; background: rgba(24, 27, 31, .44); }
+    .privacy-on .media-tile .media-art, .privacy-on .focus-art { filter: blur(17px); }
+    .privacy-on .media-tile .tile-bottom { opacity: .55; }
+
+    .media-inspector { position: sticky; top: 20px; padding: 20px; }
+    .inspector-art { position: relative; height: 130px; overflow: hidden; margin: -4px -4px 17px; border-radius: 14px; }
+    .inspector-art .media-art { position: absolute; inset: 0; }
+    .inspector-art .inspector-mark { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.82); font-family: var(--serif); font-size: 31px; text-shadow: 0 2px 10px rgba(0,0,0,.2); }
+    .inspector-title { margin-bottom: 2px; font-family: var(--serif); font-size: 22px; }
+    .inspector-meta { margin-bottom: 17px; color: var(--muted); font-size: 11px; }
+    .detail-list { margin: 0; padding: 0; list-style: none; }
+    .detail-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .detail-list b { color: var(--ink-soft); font-weight: 600; text-align: right; }
+    .adjacent-box { margin-top: 16px; padding: 12px; border-radius: 12px; background: #f4f0e9; }
+    .adjacent-box .adjacent-label { display: block; margin-bottom: 5px; color: var(--plum); font-size: 10px; font-weight: 700; }
+    .adjacent-box p { margin: 0; color: var(--ink-soft); font-size: 12px; }
+    .inspector-actions { display: grid; gap: 8px; margin-top: 17px; }
+
+    /* Variant C — shared review table */
+    .variant-c { padding-top: 40px; }
+
+    .review-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; margin-bottom: 24px; }
+    .review-header h1 { max-width: 650px; margin-bottom: 0; }
+    .review-session { min-width: 242px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255, 253, 248, .7); }
+    .session-label { margin-bottom: 8px; color: var(--muted); font-size: 10px; letter-spacing: .11em; }
+    .session-people { display: flex; align-items: center; gap: 8px; font-family: var(--serif); font-size: 18px; }
+    .session-people .plus { color: var(--muted); font-family: var(--sans); font-size: 13px; }
+    .review-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, .75fr); gap: 16px; align-items: start; }
+    .chapter-panel { padding: 25px 27px 21px; }
+    .chapter-top { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding-bottom: 19px; border-bottom: 1px solid var(--line); }
+    .chapter-date { margin-bottom: 3px; color: var(--muted); font-size: 12px; }
+    .chapter-title { margin: 0 0 6px; font-family: var(--serif); font-size: 29px; line-height: 1.25; }
+    .chapter-copy { margin: 0; color: var(--ink-soft); font-size: 13px; }
+    .timeline-stream { position: relative; padding: 18px 0 4px 73px; }
+    .timeline-stream::before { position: absolute; top: 20px; bottom: 0; left: 31px; width: 1px; background: var(--line); content: ""; }
+    .stream-item { position: relative; min-height: 61px; padding: 0 0 20px; }
+    .stream-time { position: absolute; top: 2px; left: -73px; width: 47px; color: var(--muted); font-size: 11px; text-align: right; }
+    .stream-dot { position: absolute; top: 5px; left: -47px; width: 11px; height: 11px; border: 3px solid var(--paper); border-radius: 50%; background: var(--red); box-shadow: 0 0 0 1px #d58b7c; }
+    .stream-item.media .stream-dot { background: var(--blue); box-shadow: 0 0 0 1px #9aa9c4; }
+    .stream-item.audio .stream-dot { background: var(--plum); box-shadow: 0 0 0 1px #ae9db9; }
+    .chat-bubble { max-width: 560px; padding: 11px 14px; border-radius: 4px 15px 15px 15px; background: #f3eee7; }
+    .chat-bubble.mine { border-radius: 15px 4px 15px 15px; background: #f8e5df; }
+    .chat-person { display: block; margin-bottom: 3px; color: var(--red-deep); font-size: 11px; font-weight: 700; }
+    .chat-bubble p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+    .stream-media { display: flex; align-items: center; gap: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 13px; background: #fffaf3; }
+    .stream-thumb { position: relative; width: 74px; height: 57px; overflow: hidden; flex: 0 0 auto; border-radius: 9px; }
+    .stream-thumb .media-art { position: absolute; inset: 0; }
+    .stream-thumb .thumb-symbol { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.78); font-size: 17px; }
+    .stream-media strong { display: block; margin-bottom: 2px; font-family: var(--serif); font-size: 16px; }
+    .stream-media span { color: var(--muted); font-size: 11px; }
+    .audio-line { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #d6cada; border-radius: 13px; background: #f4eff6; }
+    .audio-play { display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 50%; color: #fff; background: var(--plum); cursor: pointer; font-size: 11px; }
+    .wave { display: flex; align-items: center; gap: 3px; height: 27px; flex: 1; }
+    .wave i { display: block; width: 3px; border-radius: 3px; background: #aa9bb3; }
+    .wave i:nth-child(1), .wave i:nth-child(8) { height: 8px; }
+    .wave i:nth-child(2), .wave i:nth-child(7) { height: 15px; }
+    .wave i:nth-child(3), .wave i:nth-child(5) { height: 23px; }
+    .wave i:nth-child(4), .wave i:nth-child(6) { height: 12px; }
+    .audio-line span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .chapter-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .chapter-footer p { margin: 0; color: var(--muted); font-size: 11px; }
+
+    .review-sidebar { display: grid; gap: 16px; }
+    .edit-panel, .observation-panel, .sources-panel { padding: 20px; }
+    .field-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 11px; }
+    .fake-field { margin-bottom: 13px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fffdf8; font-family: var(--serif); font-size: 17px; }
+    .fake-field.copy { color: var(--ink-soft); font-family: var(--sans); font-size: 12px; line-height: 1.55; }
+    .highlight-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 17px 0 8px; color: var(--muted); font-size: 11px; }
+    .highlight-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .highlight { position: relative; height: 64px; overflow: hidden; border-radius: 8px; }
+    .highlight .media-art { position: absolute; inset: 0; }
+    .highlight span { position: absolute; right: 5px; bottom: 4px; color: white; font-size: 10px; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+    .observation-panel { background: #f7f2f8; }
+    .observation-panel .section-heading { align-items: center; }
+    .observation-copy { margin-bottom: 12px; color: var(--ink-soft); font-size: 12px; }
+    .evidence-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .source-pill { color: var(--plum); background: #e8deeb; }
+    .source-pill::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .source-list { margin: 0; padding: 0; list-style: none; }
+    .source-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 13px; padding: 9px 0; border-top: 1px solid rgba(129,115,143,.18); color: var(--muted); font-size: 11px; }
+    .source-list strong { color: var(--ink-soft); font-weight: 600; }
+    .source-list time { white-space: nowrap; }
+    .sources-panel { background: #f0f3f4; }
+    .sources-panel .section-heading { margin-bottom: 5px; }
+    .sources-panel p { margin-bottom: 13px; color: var(--muted); font-size: 11px; }
+
+    /* Shared focus layer */
+    .focus-layer { position: fixed; z-index: 20; inset: 0; display: grid; padding: 26px; place-items: center; background: rgba(33, 34, 39, .66); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .focus-layer.open { opacity: 1; pointer-events: auto; }
+    .focus-card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(250px, .7fr); width: min(1040px, 100%); max-height: min(700px, calc(100vh - 52px)); overflow: auto; border: 1px solid rgba(255,255,255,.22); border-radius: 24px; background: #292a2d; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+    .focus-visual { min-height: 480px; padding: 19px; background: #1e2024; }
+    .focus-art { position: relative; display: grid; height: 100%; min-height: 440px; overflow: hidden; place-items: center; border-radius: 16px; }
+    .focus-art .media-art { position: absolute; inset: 0; }
+    .focus-art .big-symbol { position: relative; z-index: 1; color: rgba(255,255,255,.84); font-family: var(--serif); font-size: clamp(39px, 6vw, 72px); text-shadow: 0 4px 22px rgba(0,0,0,.27); }
+    .focus-art .focus-play { position: absolute; z-index: 1; right: 20px; bottom: 20px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 0; border-radius: 999px; color: white; background: rgba(25, 28, 31, .62); cursor: pointer; font-size: 12px; }
+    .focus-visual .focus-caption { margin: 13px 0 0; color: #a9adb3; font-size: 11px; }
+    .focus-info { position: relative; padding: 25px; color: #ece8e1; }
+    .focus-close { position: absolute; top: 15px; right: 18px; border: 0; color: #c8c8c8; background: transparent; cursor: pointer; font-size: 25px; line-height: 1; }
+    .focus-info .eyebrow { margin-top: 15px; color: #d99586; }
+    .focus-info h2 { margin-right: 20px; color: #fffaf5; font-size: 34px; }
+    .focus-info p { color: #b7b8bb; font-size: 12px; }
+    .focus-detail { margin: 20px 0; padding: 12px 0; border-top: 1px solid #47484c; border-bottom: 1px solid #47484c; }
+    .focus-detail div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; color: #999da3; font-size: 11px; }
+    .focus-detail strong { color: #e6e0d8; font-weight: 500; text-align: right; }
+    .focus-adjacent { padding: 13px; border-radius: 12px; background: #37383d; }
+    .focus-adjacent strong { display: block; margin-bottom: 5px; color: #d4a69b; font-size: 11px; }
+    .focus-adjacent p { margin: 0; color: #c4c2bf; line-height: 1.55; }
+    .private-message { display: none; }
+    .privacy-on .focus-art .media-art { filter: blur(18px); }
+    .privacy-on .focus-art .big-symbol, .privacy-on .focus-art .focus-play { opacity: 0; }
+    .privacy-on .focus-info .private-message { display: block; margin-top: 18px; padding: 12px; border: 1px solid #594445; border-radius: 11px; color: #e0b5ac; background: #3a2f31; font-size: 11px; }
+    .privacy-on .focus-info .focus-adjacent { opacity: .45; }
+
+    /* Prototype switcher */
+    .variant-switcher { position: fixed; z-index: 30; right: 50%; bottom: 18px; display: flex; align-items: center; gap: 12px; min-width: 300px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.74); border-radius: 999px; color: #fffaf4; background: rgba(36, 38, 42, .94); box-shadow: 0 12px 35px rgba(25, 25, 28, .23); transform: translateX(50%); }
+    .variant-switcher button { display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 50%; color: #fffaf4; background: rgba(255,255,255,.1); cursor: pointer; font-size: 19px; }
+    .variant-switcher button:hover { background: rgba(255,255,255,.2); }
+    .switcher-copy { min-width: 0; flex: 1; line-height: 1.2; }
+    .switcher-copy small { display: block; margin-bottom: 3px; color: #afb3b7; font-size: 10px; letter-spacing: .09em; }
+    .switcher-copy strong { display: block; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .switcher-dots { display: flex; gap: 4px; }
+    .switcher-dots i { width: 5px; height: 5px; border-radius: 50%; background: #6d7075; }
+    .switcher-dots i.active { background: #efaa9b; box-shadow: 0 0 0 3px rgba(239,170,155,.15); }
+
+    .toast { position: fixed; z-index: 40; right: 50%; bottom: 86px; max-width: min(420px, calc(100% - 32px)); padding: 10px 15px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; color: #fffaf4; background: rgba(40, 42, 46, .95); box-shadow: 0 12px 28px rgba(25,25,28,.2); opacity: 0; pointer-events: none; transform: translate(50%, 8px); transition: opacity .18s ease, transform .18s ease; font-size: 12px; }
+    .toast.show { opacity: 1; transform: translate(50%, 0); }
+
+    @media (max-width: 1120px) {
+      .media-layout { grid-template-columns: 132px minmax(0, 1fr); }
+      .media-inspector { position: static; grid-column: 1 / -1; }
+      .inspector-art { width: 180px; height: 90px; float: left; margin-right: 17px; margin-bottom: 8px; }
+      .inspector-actions { display: flex; clear: both; }
+      .variant-a { grid-template-columns: 86px minmax(0, 1fr); gap: 19px; }
+      .month-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 780px) {
+      .page { padding: 14px 15px 118px; }
+      .prototype-note { margin-left: 3px; }
+      .topbar { align-items: flex-start; padding-bottom: 17px; }
+      .top-actions { flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+      .top-actions .member-stack { display: none; }
+      .brand { min-width: 0; }
+      .brand-sub { display: none; }
+      .button.quiet { padding: 7px 11px; font-size: 12px; }
+      .variant-a, .variant-b, .variant-c { padding-top: 28px; }
+      .variant-a { display: block; }
+      .year-rail { position: static; display: flex; align-items: center; gap: 5px; margin-bottom: 22px; padding: 6px; }
+      .rail-label { margin: 0 5px 0 7px; writing-mode: initial; }
+      .year-button { padding: 8px 11px; font-size: 14px; }
+      .archive-hero, .review-header { display: block; margin-bottom: 25px; }
+      .archive-hero .hero-actions { padding-top: 16px; text-align: left; }
+      .metric-strip { grid-template-columns: 1fr; }
+      .metric { min-height: 0; padding: 14px 17px; }
+      .month-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .month-card { min-height: 137px; padding: 13px; }
+      .month-calendar { margin: 13px 0 9px; }
+      .archive-lower, .media-hero, .review-layout { grid-template-columns: 1fr; }
+      .day-list, .candidate-panel { padding: 17px; }
+      .media-hero .month-switcher { justify-content: flex-start; }
+      .media-layout { grid-template-columns: 1fr; }
+      .media-index { display: flex; gap: 5px; overflow-x: auto; padding: 7px; }
+      .index-kicker { display: none; }
+      .index-day { flex: 0 0 auto; width: auto; min-width: 82px; padding: 8px 11px; border: 0; border-bottom: 2px solid transparent; }
+      .index-day.active { border-bottom-color: var(--red); border-left: 0; }
+      .index-day strong { font-size: 15px; }
+      .index-day span { white-space: nowrap; }
+      .media-inspector { padding: 17px; }
+      .collage-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 58px; }
+      .media-tile.span-wide { grid-column: span 2; }
+      .chapter-panel { padding: 18px 15px; }
+      .chapter-top { display: block; }
+      .chapter-top .state-pill { margin-top: 11px; }
+      .chapter-title { font-size: 25px; }
+      .timeline-stream { padding-left: 58px; }
+      .timeline-stream::before { left: 24px; }
+      .stream-time { left: -58px; width: 38px; }
+      .stream-dot { left: -40px; }
+      .stream-media { align-items: flex-start; }
+      .stream-thumb { width: 62px; height: 50px; }
+      .chapter-footer { display: block; }
+      .chapter-footer .button-row { margin-top: 12px; }
+      .review-session { margin-top: 16px; }
+      .focus-layer { padding: 10px; }
+      .focus-card { grid-template-columns: 1fr; max-height: calc(100vh - 20px); }
+      .focus-visual { min-height: 310px; padding: 11px; }
+      .focus-art { min-height: 285px; }
+      .focus-info { padding: 19px; }
+      .focus-info h2 { font-size: 27px; }
+      .variant-switcher { min-width: min(310px, calc(100% - 22px)); bottom: 10px; }
+    }
+
+    @media (max-width: 440px) {
+      h1 { font-size: 38px; }
+      .top-actions .privacy-button { padding-right: 9px; padding-left: 9px; }
+      .top-actions .button.quiet { width: 100%; }
+      .month-name { font-size: 17px; }
+      .day-row { grid-template-columns: 60px minmax(0, 1fr); gap: 10px; }
+      .day-row .day-link { grid-column: 2; justify-self: start; }
+      .collage-panel { padding: 11px; }
+      .collage-grid { grid-auto-rows: 51px; gap: 5px; }
+      .variant-switcher { gap: 7px; }
+      .switcher-copy strong { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div id="app" class="experience"></div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const demo = {
+      variants: {
+        a: { name: '三年共同轨迹', hint: '时间骨架优先' },
+        b: { name: '月度媒体拼贴墙', hint: '画面入口优先' },
+        c: { name: '共同回看桌', hint: '两人一起整理' }
+      },
+      months: [
+        { id: '2026-01', name: '一月', count: '6 天', confirmed: 2, candidates: 1 },
+        { id: '2026-02', name: '二月', count: '9 天', confirmed: 3, candidates: 1 },
+        { id: '2026-03', name: '三月', count: '4 天', confirmed: 1, candidates: 0 },
+        { id: '2026-04', name: '四月', count: '11 天', confirmed: 4, candidates: 2 },
+        { id: '2026-05', name: '五月', count: '7 天', confirmed: 2, candidates: 1 },
+        { id: '2026-06', name: '六月', count: '8 天', confirmed: 3, candidates: 1 },
+        { id: '2026-07', name: '七月', count: '5 天', confirmed: 2, candidates: 0 },
+        { id: '2026-08', name: '八月', count: '12 天', confirmed: 4, candidates: 2 },
+        { id: '2026-09', name: '九月', count: '—', confirmed: 0, candidates: 0 },
+        { id: '2026-10', name: '十月', count: '—', confirmed: 0, candidates: 0 },
+        { id: '2026-11', name: '十一月', count: '—', confirmed: 0, candidates: 0 },
+        { id: '2026-12', name: '十二月', count: '—', confirmed: 0, candidates: 0 }
+      ],
+      days: [
+        { id: '2026-08-18', date: '08.18', title: '风从河边吹过来', meta: '已确认共同的一天 · 18 条消息 · 4 个媒体', kind: 'confirmed' },
+        { id: '2026-08-12', date: '08.12', title: '把晚饭留到很晚', meta: '已确认共同的一天 · 11 条消息 · 2 个媒体', kind: 'confirmed' },
+        { id: '2026-08-06', date: '08.06', title: '还没有决定要不要留下的晚上', meta: '待确认候选日 · 146 条已选消息 · 3 个媒体', kind: 'candidate' }
+      ],
+      media: [
+        { id: 'coffee', day: '2026-08-18', type: '照片', label: '路上的咖啡', time: '08:12', source: '手机照片 · 导入批次 01', art: 'art-coffee', symbol: '☕', span: 'span-2' },
+        { id: 'chat', day: '2026-08-18', type: '聊天', label: '早上的问候', time: '08:16', source: '微信聊天 · 7 条消息', art: 'art-chat', symbol: '“”', span: '' },
+        { id: 'table', day: '2026-08-18', type: '照片', label: '午饭之后', time: '12:27', source: '手机照片 · 导入批次 01', art: 'art-table', symbol: '◌', span: '' },
+        { id: 'river', day: '2026-08-18', type: '视频', label: '河边的风', time: '18:46', source: '手机视频 · 00:24 · 有声音', art: 'art-river', symbol: '▶', span: 'span-wide', duration: '00:24' },
+        { id: 'window', day: '2026-08-18', type: '照片', label: '回家路上', time: '20:05', source: '手机照片 · 导入批次 01', art: 'art-window', symbol: '□', span: '' },
+        { id: 'audio', day: '2026-08-18', type: '语音', label: '到家和我说一声', time: '21:55', source: '微信语音 · 00:07 · 有声音', art: 'art-audio', symbol: '≈', span: '' },
+        { id: 'home', day: '2026-08-12', type: '照片', label: '新家开张', time: '19:08', source: '手机照片 · 导入批次 01', art: 'art-home', symbol: '⌂', span: 'span-2' },
+        { id: 'night', day: '2026-08-12', type: '视频', label: '夜里的一小段', time: '22:17', source: '手机视频 · 00:11 · 有声音', art: 'art-night', symbol: '▶', span: '' , duration: '00:11' }
+      ],
+      messages: [
+        { time: '08:12', person: '你', text: '早呀，咖啡已经在路上了。', kind: 'mine' },
+        { time: '08:16', person: 'TA', text: '收到，那我下楼等你。今天也要好好吃饭。', kind: '' },
+        { time: '12:27', person: '你', text: '这家面好像比上次那家更辣一点。', kind: 'mine' },
+        { time: '12:31', person: 'TA', text: '但你还是吃完啦。晚上去河边走走？', kind: '' },
+        { time: '18:46', person: '媒体片段', media: 'river', title: '河边的风', caption: '时间相邻的材料 · 距上一条聊天 18 分钟', kind: 'media' },
+        { time: '21:55', person: 'TA', text: '到家和我说一声。', kind: '' },
+        { time: '22:02', person: '语音片段', kind: 'audio' },
+        { time: '22:18', person: '你', text: '到啦，晚安。', kind: 'mine' }
+      ]
+    };
+
+    const validVariants = Object.keys(demo.variants);
+    const params = new URLSearchParams(window.location.search);
+    const initialVariant = validVariants.includes((params.get('variant') || '').toLowerCase()) ? (params.get('variant') || '').toLowerCase() : 'a';
+    const state = {
+      variant: initialVariant,
+      privateMode: false,
+      activeMonth: '2026-08',
+      activeDay: '2026-08-18',
+      activeMedia: 'river',
+      observationVisible: true,
+      focusMedia: null,
+      playing: false,
+      candidateConfirmed: false
+    };
+
+    const app = document.getElementById('app');
+    const toastEl = document.getElementById('toast');
+
+    function safe(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
+    }
+
+    function privacyText(value) {
+      return state.privateMode ? '<span class="redacted">聊天摘录已隐藏</span>' : safe(value);
+    }
+
+    function header() {
+      return `
+        <div class="prototype-note">当前版本界面原型 · 仅供共同回看讨论</div>
+        <header class="topbar">
+          <div class="brand">
+            <div class="brand-mark">♥</div>
+            <div>
+              <div class="brand-name">爱情银行</div>
+              <div class="brand-sub">只属于你们的共同生活档案</div>
+            </div>
+          </div>
+          <div class="top-actions">
+            <div class="member-stack" aria-label="共同空间成员">
+              <div class="avatar">你</div><div class="avatar">TA</div>
+              <span class="avatar-label">共同空间</span>
+            </div>
+            <button class="privacy-button ${state.privateMode ? 'active' : ''}" data-action="toggle-privacy" aria-pressed="${state.privateMode}">
+              <span class="status-dot"></span>${state.privateMode ? '退出私密模式' : '私密模式'}
+            </button>
+            <button class="button quiet" data-action="add-material">＋ 加入一段材料</button>
+          </div>
+        </header>`;
+    }
+
+    function monthButtons() {
+      return demo.months.slice(6, 9).map(month => `
+        <button class="month-button ${state.activeMonth === month.id ? 'active' : ''}" data-action="select-month" data-month="${month.id}">
+          2026 · ${month.name}
+        </button>`).join('');
+    }
+
+    function monthCalendar() {
+      return '<div class="month-calendar">' + Array.from({ length: 7 }, () => '<span></span>').join('') + '</div>';
+    }
+
+    function variantA() {
+      const month = demo.months.find(item => item.id === state.activeMonth) || demo.months[7];
+      return `
+        <section class="variant-a">
+          <aside class="year-rail" aria-label="年份选择">
+            <p class="rail-label">三年共同轨迹</p>
+            <button class="year-button" data-action="year-note" data-year="2023">2023</button>
+            <button class="year-button" data-action="year-note" data-year="2024">2024</button>
+            <button class="year-button" data-action="year-note" data-year="2025">2025</button>
+            <button class="year-button active" data-action="year-note" data-year="2026">2026</button>
+          </aside>
+          <div class="archive-main">
+            <div class="archive-hero">
+              <div>
+                <div class="eyebrow">A · 三年共同轨迹 / 时间骨架优先</div>
+                <h1>时间会把零散片段，留成一条路。</h1>
+                <p class="lede">先看见共同档案覆盖了哪些年月，再决定要进入哪一天。不把覆盖度变成连续打卡，也不把材料数量换算成爱情分数。</p>
+                <span class="hero-caption">当前范围：2023.09 — 2026.08 · 仅显示你们主动纳入共同空间的材料</span>
+              </div>
+              <div class="hero-actions">
+                <span class="tag sage"><span class="dot"></span>成员设备可控</span>
+                <div style="height:10px"></div>
+                <button class="button primary" data-action="open-day" data-day="2026-08-18">跳到最近的一天 →</button>
+              </div>
+            </div>
+
+            <div class="metric-strip" aria-label="共同档案概览">
+              <div class="metric"><span class="metric-number">38 个月</span><span class="metric-label">档案覆盖</span><span class="metric-caption">只表示目前纳入的时间范围</span></div>
+              <div class="metric"><span class="metric-number">12 天</span><span class="metric-label">已确认共同的一天</span><span class="metric-caption">每一天都由你们主动确认</span></div>
+              <div class="metric"><span class="metric-number">5 个</span><span class="metric-label">待确认候选日</span><span class="metric-caption">候选不是事实，可以忽略</span></div>
+            </div>
+
+            <div class="state-note">
+              <span class="note-icon">i</span>
+              <div><strong>首页先回答“我们留下了哪些时间”</strong>每个日期都保留来源入口；系统可以提示候选，但只有两位成员确认后，才成为共同档案。</div>
+            </div>
+
+            <div style="height:28px"></div>
+            <div class="year-summary">
+              <div><h3>2026 · 共同生活的时间骨架</h3><span class="muted small">选择一个月份，进入月度媒体拼贴墙</span></div>
+              <div class="chip-row"><span class="legend"><i class="solid"></i>已确认</span><span class="legend"><i class="dashed"></i>待确认</span></div>
+            </div>
+            <div class="month-grid">
+              ${demo.months.map(item => `
+                <button class="month-card ${state.activeMonth === item.id ? 'active' : ''}" data-action="select-month" data-month="${item.id}">
+                  <div class="month-top"><span class="month-name">${item.name}</span><span class="month-count">${item.count}</span></div>
+                  ${monthCalendar()}
+                  <div class="month-foot"><span><b>${item.confirmed}</b> 天确认</span><span><b>${item.candidates}</b> 个候选</span></div>
+                </button>`).join('')}
+            </div>
+
+            <div class="archive-lower">
+              <section class="surface day-list">
+                <div class="section-heading"><h3>八月的共同的一天</h3><button class="text-button" data-action="switch-variant" data-variant="b">看媒体拼贴 →</button></div>
+                ${demo.days.slice(0, 2).map(day => `
+                  <div class="day-row">
+                    <div class="day-date">2026<br><strong>${day.date}</strong></div>
+                    <div><div class="day-title">${day.title}</div><div class="day-meta">${day.meta}</div></div>
+                    <button class="day-link" data-action="open-day" data-day="${day.id}">打开</button>
+                  </div>`).join('')}
+              </section>
+              <aside class="surface candidate-panel">
+                <div class="section-heading"><h3>待确认候选日</h3><span class="tag gold">不自动归档</span></div>
+                <p class="candidate-explain">系统只陈列客观材料和来源，不替你们决定这是不是值得留下的一天。</p>
+                <div class="candidate-item">
+                  <div class="candidate-date"><strong>2026.08.06</strong><span class="state-pill ${state.candidateConfirmed ? 'confirmed' : 'candidate'}">${state.candidateConfirmed ? '已确认' : '待你们决定'}</span></div>
+                  <p>146 条已选消息 · 3 个媒体片段 · 时间范围 18:02—22:17</p>
+                  <div class="button-row"><button class="button quiet" data-action="open-day" data-day="2026-08-06">查看来源</button><button class="text-button" data-action="confirm-candidate">${state.candidateConfirmed ? '已写入时间线' : '确认这一天'}</button></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>`;
+    }
+
+    function mediaArt(media, extraClass = '') {
+      return `<div class="media-art ${media.art} ${extraClass}"></div>`;
+    }
+
+    function mediaTile(media) {
+      return `
+        <button class="media-tile ${media.span || ''} ${state.activeMedia === media.id ? 'active' : ''}" data-action="focus-media" data-media="${media.id}" aria-label="打开${media.label}">
+          ${mediaArt(media)}
+          <span class="tile-type">${media.type}</span>
+          <span class="tile-bottom"><span>${media.time}</span>${media.duration ? `<span class="duration">${media.duration} · 有声音</span>` : ''}</span>
+        </button>`;
+    }
+
+    function selectedMedia() {
+      return demo.media.find(item => item.id === state.activeMedia) || demo.media[3];
+    }
+
+    function mediaInspector() {
+      const media = selectedMedia();
+      const day = demo.days.find(item => item.id === media.day) || demo.days[0];
+      return `
+        <aside class="surface media-inspector">
+          <div class="inspector-art">${mediaArt(media)}<div class="inspector-mark">${state.privateMode ? '已隐藏' : media.symbol}</div></div>
+          <div class="tag ${media.type === '视频' ? 'blue' : media.type === '语音' ? 'plum' : 'red'}">${media.type} · ${media.duration || '原始片段'}</div>
+          <div class="inspector-title">${media.label}</div>
+          <div class="inspector-meta">${media.time} · 所属日期 ${day.date} · ${day.kind === 'candidate' ? '待确认候选日' : '已确认共同的一天'}</div>
+          <ul class="detail-list">
+            <li><span>原始时间</span><b>2026.08.18 ${media.time}</b></li>
+            <li><span>来源</span><b>${media.source}</b></li>
+            <li><span>空间状态</span><b>两位成员可控</b></li>
+          </ul>
+          <div class="adjacent-box"><span class="adjacent-label">时间相邻的材料</span><p>${privacyText('距上一条聊天 18 分钟。这里只说明时间接近，不说明它们属于同一个事件。')}</p></div>
+          <div class="inspector-actions"><button class="button primary" data-action="open-focus" data-media="${media.id}">专注查看</button><button class="button quiet" data-action="open-day" data-day="${media.day}">打开这一天</button><button class="text-button" data-action="show-source">查看原始来源 →</button></div>
+        </aside>`;
+    }
+
+    function variantB() {
+      const activeDay = demo.days.find(item => item.id === state.activeDay) || demo.days[0];
+      const monthMedia = demo.media.filter(item => item.day.startsWith('2026-08'));
+      return `
+        <section class="variant-b">
+          <div class="media-hero">
+            <div>
+              <div class="eyebrow">B · 月度媒体拼贴墙 / 画面入口优先</div>
+              <h1>先看见那些留下画面的日子。</h1>
+              <p class="lede">照片、视频和语音按照时间顺序回到三年共同轨迹里。它们不是自动选出的高光，只是等待你们重新打开的原始材料。</p>
+            </div>
+            <div class="month-switcher" aria-label="月份选择">${monthButtons()}</div>
+          </div>
+          <div class="state-note" style="margin-bottom:18px">
+            <span class="note-icon">⌁</span>
+            <div><strong>媒体只在主动打开时进入专注查看</strong>拼贴墙不会自动播放视频或打开声音；原始媒体按需加载，当前设备可以随时开启私密模式。</div>
+          </div>
+          <div class="media-layout">
+            <aside class="surface media-index">
+              <p class="index-kicker">2026 · 八月</p>
+              <button class="index-day ${state.activeDay === '2026-08-18' ? 'active' : ''}" data-action="open-day" data-day="2026-08-18"><strong>18</strong><span>已确认 · 6份材料</span></button>
+              <button class="index-day ${state.activeDay === '2026-08-12' ? 'active' : ''}" data-action="open-day" data-day="2026-08-12"><strong>12</strong><span>已确认 · 2份材料</span></button>
+              <button class="index-day ${state.activeDay === '2026-08-06' ? 'active' : ''}" data-action="open-day" data-day="2026-08-06"><strong>06</strong><span>待确认 · 3份材料</span></button>
+            </aside>
+            <section class="surface collage-panel">
+              <div class="collage-head"><h3>2026 · 八月 · 按时间排列</h3><span>${monthMedia.length} 个媒体 · 当前查看 ${activeDay.date}</span></div>
+              <div class="date-divider"><span>08:00—13:00</span></div>
+              <div class="collage-grid">
+                ${demo.media.filter(item => ['coffee', 'chat', 'table'].includes(item.id)).map(mediaTile).join('')}
+              </div>
+              <div class="date-divider"><span>18:00—22:30</span></div>
+              <div class="collage-grid">
+                ${demo.media.filter(item => ['river', 'window', 'audio'].includes(item.id)).map(mediaTile).join('')}
+              </div>
+              <div class="date-divider"><span>下一段日期</span></div>
+              <div class="collage-grid">
+                ${demo.media.filter(item => ['home', 'night'].includes(item.id)).map(mediaTile).join('')}
+                <button class="media-tile span-wide" data-action="open-day" data-day="2026-08-12" style="background:#eeeae2;color:var(--ink-soft);display:grid;place-items:center;font-family:var(--serif);font-size:17px">打开 08.12 的生活章节 →</button>
+              </div>
+            </section>
+            ${mediaInspector()}
+          </div>
+        </section>`;
+    }
+
+    function chapterMedia(id) {
+      const media = demo.media.find(item => item.id === id) || demo.media[3];
+      return `<div class="stream-media"><div class="stream-thumb">${mediaArt(media)}<span class="thumb-symbol">${media.symbol}</span></div><div><strong>${media.label}</strong><span>${media.type} · ${media.duration || '原始片段'} · <button class="text-button" data-action="open-focus" data-media="${media.id}">专注查看</button></span></div></div>`;
+    }
+
+    function observationPanel() {
+      if (!state.observationVisible) {
+        return `<section class="surface observation-panel"><div class="section-heading"><h3>AI 观察</h3><span class="tag plum">已隐藏</span></div><p class="observation-copy">这条观察只在本次页面里隐藏，不会删除原始材料。</p><button class="button quiet" data-action="toggle-observation">重新显示</button></section>`;
+      }
+      return `
+        <section class="surface observation-panel">
+          <div class="section-heading"><h3>AI 观察</h3><span class="tag plum">待确认 · 可隐藏</span></div>
+          <p class="observation-copy">系统只描述已选片段里重复出现的回应，不把它解释成关系结论或建议。</p>
+          <div class="evidence-row"><span class="source-pill">7 条聊天</span><span class="source-pill">2026.08.18</span><span class="source-pill">本地整理</span></div>
+          <ul class="source-list"><li><strong>“到家 / 晚安”互相回应</strong><time>21:55—22:18</time></li><li><strong>晚间出现 2 次互相确认</strong><time>可查看原始片段</time></li></ul>
+          <div class="button-row" style="margin-top:14px"><button class="button quiet" data-action="show-source">查看证据</button><button class="text-button" data-action="toggle-observation">隐藏观察</button></div>
+        </section>`;
+    }
+
+    function variantC() {
+      return `
+        <section class="variant-c">
+          <div class="review-header">
+            <div>
+              <div class="eyebrow">C · 共同回看桌 / 两人一起整理</div>
+              <h1>把“这一天”留成你们都认得的样子。</h1>
+              <p class="lede">左边是未经解释的日内轨迹，右边是可以共同编辑、查看来源和隐藏观察的章节面板。系统提供线索，最后一句话留给你们。</p>
+            </div>
+            <div class="review-session"><div class="session-label">本次共同回看</div><div class="session-people"><span class="avatar">你</span><span>你</span><span class="plus">＋</span><span class="avatar">TA</span><span>TA</span></div><span class="muted small">当前设备 · 2026.08.18</span></div>
+          </div>
+          <div class="review-layout">
+            <section class="surface chapter-panel">
+              <div class="chapter-top"><div><div class="chapter-date">2026 年 8 月 18 日 · 周二</div><div class="chapter-title">风从河边吹过来</div><p class="chapter-copy">由你们确认的共同的一天 · 7 条聊天 · 3 个媒体 · 1 段语音</p></div><span class="state-pill confirmed">已确认共同的一天</span></div>
+              <div class="timeline-stream">
+                ${demo.messages.map(item => item.media ? `
+                  <div class="stream-item ${item.kind}"><span class="stream-time">${item.time}</span><i class="stream-dot"></i>${chapterMedia(item.media)}</div>` : item.kind === 'audio' ? `<div class="stream-item audio"><span class="stream-time">${item.time}</span><i class="stream-dot"></i><div class="audio-line"><button class="audio-play" data-action="toggle-play">${state.playing ? 'Ⅱ' : '▶'}</button><div class="wave">${Array.from({ length: 8 }, () => '<i></i>').join('')}</div><span>00:07 · 有声音</span></div></div>` : `
+                  <div class="stream-item"><span class="stream-time">${item.time}</span><i class="stream-dot"></i><div class="chat-bubble ${item.kind}"><span class="chat-person">${item.person}</span><p>${privacyText(item.text)}</p></div></div>`).join('')}
+              </div>
+              <div class="chapter-footer"><p>所有媒体关联都只是“时间相邻的材料”，可以移动、确认或解除。</p><div class="button-row"><button class="button quiet" data-action="show-source">查看原始记录</button><button class="button primary" data-action="open-focus" data-media="river">打开河边视频 →</button></div></div>
+            </section>
+            <aside class="review-sidebar">
+              <section class="surface edit-panel">
+                <div class="section-heading"><h3>共同编辑</h3><span class="tag sage">成员确认</span></div>
+                <label class="field-label">章节标题</label><div class="fake-field">风从河边吹过来</div>
+                <label class="field-label">你们想留下的一句话</label><div class="fake-field copy">聊天里有问候，河边有风，晚上还有一句“到家和我说一声”。</div>
+                <div class="highlight-label"><span>媒体亮点 · 最多 1—3 个</span><button class="text-button" data-action="show-source">为什么是成员决定？</button></div>
+                <div class="highlight-strip"><button class="highlight" data-action="focus-media" data-media="coffee">${mediaArt(demo.media[0])}<span>☕</span></button><button class="highlight" data-action="focus-media" data-media="river">${mediaArt(demo.media[3])}<span>▶ 00:24</span></button><button class="highlight" data-action="focus-media" data-media="audio">${mediaArt(demo.media[5])}<span>≈ 00:07</span></button></div>
+              </section>
+              ${observationPanel()}
+              <section class="surface sources-panel"><div class="section-heading"><h3>来源与权限</h3><span class="tag blue">可追溯</span></div><p>整理结果和观察都从原始片段出发；隐藏或删除整理，不会默认删除原始材料。</p><ul class="source-list"><li><strong>导入批次 01</strong><time>微信聊天 · 2026.08.18</time></li><li><strong>当前共同空间</strong><time>两位成员可解密</time></li><li><strong>外部 AI 授权</strong><time>本次未授权</time></li></ul><button class="text-button" data-action="show-source" style="margin-top:10px">打开完整来源抽屉 →</button></section>
+            </aside>
+          </div>
+        </section>`;
+    }
+
+    function focusLayer() {
+      if (!state.focusMedia) return '';
+      const media = demo.media.find(item => item.id === state.focusMedia) || selectedMedia();
+      const playing = state.playing && !state.privateMode && media.type === '视频';
+      return `
+        <div class="focus-layer open" role="dialog" aria-modal="true" aria-label="专注查看 ${safe(media.label)}">
+          <div class="focus-card">
+            <div class="focus-visual"><div class="focus-art">${mediaArt(media)}<span class="big-symbol">${state.privateMode ? '已开启私密模式' : (playing ? '正在专注播放' : media.symbol)}</span>${media.type === '视频' ? `<button class="focus-play" data-action="toggle-play">${playing ? 'Ⅱ 暂停' : '▶ 手动播放'} · ${media.duration}</button>` : ''}</div><p class="focus-caption">${media.type === '视频' ? '视频不会自动播放或发声；只有点击“手动播放”后才进入播放状态。' : '这是一次成员主动打开的专注查看。'}</p></div>
+            <div class="focus-info"><button class="focus-close" data-action="close-focus" aria-label="关闭">×</button><div class="eyebrow">专注查看 · ${media.type}</div><h2>${media.label}</h2><p>${state.privateMode ? '当前设备已开启私密模式，媒体内容已隐藏。' : '保留它在三年共同轨迹中的时间位置，不把画面自动解释成某个事件。'}</p><div class="focus-detail"><div><span>原始时间</span><strong>2026.08.18 ${media.time}</strong></div><div><span>来源</span><strong>${media.source}</strong></div><div><span>所属章节</span><strong>风从河边吹过来</strong></div></div><div class="focus-adjacent"><strong>时间相邻的材料</strong><p>${privacyText('距上一条聊天 18 分钟。它们可以一起回看，也可以由你们解除关联。')}</p></div><div class="private-message">私密模式只影响当前设备展示；关闭后不会自动恢复播放或声音。</div><div class="button-row" style="margin-top:18px"><button class="button quiet" data-action="open-day" data-day="${media.day}">回到这一天</button><button class="text-button" data-action="show-source">查看原始来源 →</button></div></div>
+          </div>
+        </div>`;
+    }
+
+    function switcher() {
+      const keys = validVariants;
+      const currentIndex = keys.indexOf(state.variant);
+      const info = demo.variants[state.variant];
+      return `
+        <nav class="variant-switcher" aria-label="原型界面变体切换">
+          <button data-action="previous-variant" aria-label="上一个界面变体">←</button>
+          <div class="switcher-copy"><small>界面变体 · 可分享 URL</small><strong>${state.variant.toUpperCase()} · ${info.name} / ${info.hint}</strong><div class="switcher-dots">${keys.map((key, index) => `<i class="${index === currentIndex ? 'active' : ''}"></i>`).join('')}</div></div>
+          <button data-action="next-variant" aria-label="下一个界面变体">→</button>
+        </nav>`;
+    }
+
+    function render() {
+      const content = state.variant === 'a' ? variantA() : state.variant === 'b' ? variantB() : variantC();
+      app.className = `experience variant-${state.variant} ${state.privateMode ? 'privacy-on' : ''}`;
+      app.innerHTML = `${header()}${content}${focusLayer()}${switcher()}`;
+      bind();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setVariant(next, announce = true) {
+      state.variant = validVariants.includes(next) ? next : 'a';
+      const nextParams = new URLSearchParams(window.location.search);
+      nextParams.set('variant', state.variant);
+      window.history.replaceState({}, '', `${window.location.pathname}?${nextParams.toString()}`);
+      render();
+      if (announce) toast(`已切换到 ${state.variant.toUpperCase()} · ${demo.variants[state.variant].name}`);
+    }
+
+    function selectedDay(dayId) {
+      const day = demo.days.find(item => item.id === dayId);
+      if (day) state.activeDay = day.id;
+      state.activeMonth = dayId.slice(0, 7);
+    }
+
+    function bind() {
+      app.querySelectorAll('[data-action]').forEach(element => element.addEventListener('click', () => {
+        const action = element.dataset.action;
+        if (action === 'previous-variant' || action === 'next-variant') {
+          const index = validVariants.indexOf(state.variant);
+          const offset = action === 'next-variant' ? 1 : -1;
+          setVariant(validVariants[(index + offset + validVariants.length) % validVariants.length]);
+          return;
+        }
+        if (action === 'switch-variant') { setVariant(element.dataset.variant); return; }
+        if (action === 'toggle-privacy') {
+          state.privateMode = !state.privateMode;
+          if (state.privateMode) state.playing = false;
+          render();
+          toast(state.privateMode ? '私密模式已开启：缩略图模糊，聊天摘录隐藏，播放已暂停' : '已退出私密模式：不会自动恢复播放或声音');
+          return;
+        }
+        if (action === 'select-month') {
+          state.activeMonth = element.dataset.month;
+          render();
+          toast(`已定位到 ${element.dataset.month.replace('-', ' · ')}`);
+          return;
+        }
+        if (action === 'year-note') { toast(`${element.dataset.year} 年的时间带将在下一版接入完整材料`); return; }
+        if (action === 'open-day') {
+          selectedDay(element.dataset.day);
+          if (state.variant === 'a') setVariant('b');
+          else { render(); toast(`已打开 ${element.dataset.day.replaceAll('-', '.')} 的共同回看`); }
+          return;
+        }
+        if (action === 'focus-media') {
+          state.activeMedia = element.dataset.media;
+          state.focusMedia = element.dataset.media;
+          state.playing = false;
+          render();
+          return;
+        }
+        if (action === 'open-focus') {
+          state.activeMedia = element.dataset.media || state.activeMedia;
+          state.focusMedia = element.dataset.media || state.activeMedia;
+          state.playing = false;
+          render();
+          return;
+        }
+        if (action === 'close-focus') { state.focusMedia = null; state.playing = false; render(); return; }
+        if (action === 'toggle-play') {
+          if (state.privateMode) { toast('私密模式下不会播放媒体'); return; }
+          state.playing = !state.playing;
+          render();
+          toast(state.playing ? '已手动开始播放（原型状态）' : '已暂停播放');
+          return;
+        }
+        if (action === 'toggle-observation') { state.observationVisible = !state.observationVisible; render(); toast(state.observationVisible ? 'AI 观察已重新显示' : 'AI 观察已在本次页面中隐藏'); return; }
+        if (action === 'confirm-candidate') { state.candidateConfirmed = true; state.activeDay = '2026-08-06'; render(); toast('已在本次原型中确认这一天；真实产品还需要双方确认流程'); return; }
+        if (action === 'add-material') { toast('原型占位：下一步可接入“导入批次 → 筛选范围”流程'); return; }
+        if (action === 'show-source') { toast('原型占位：这里将打开消息级来源、导入批次和关联范围'); return; }
+      }));
+    }
+
+    function toast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(window.__lovebankToast);
+      window.__lovebankToast = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    window.addEventListener('keydown', event => {
+      const target = event.target;
+      const typing = target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+      if (typing) return;
+      if (event.key === 'Escape' && state.focusMedia) { state.focusMedia = null; state.playing = false; render(); return; }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const index = validVariants.indexOf(state.variant);
+      const offset = event.key === 'ArrowRight' ? 1 : -1;
+      setVariant(validVariants[(index + offset + validVariants.length) % validVariants.length]);
+    });
+
+    render();
+  </script>
+</body>
+</html>
