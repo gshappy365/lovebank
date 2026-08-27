@@ -461,6 +461,8 @@
 
     .month-card:hover { transform: translateY(-2px); border-color: #c8aca1; background: #fffdf8; }
     .month-card.active { border-color: var(--red); background: #fff8f3; box-shadow: inset 0 0 0 1px var(--red-soft); }
+    .month-card.empty { color: var(--muted); background: rgba(245, 242, 236, .58); cursor: default; }
+    .month-card.empty:hover { transform: none; border-color: var(--line); background: rgba(245, 242, 236, .58); }
 
     .month-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
     .month-name { font-family: var(--serif); font-size: 20px; }
@@ -476,6 +478,7 @@
     .month-calendar span:nth-child(7) { height: 44%; }
     .month-card.active .month-calendar span:nth-child(-n+6) { background: #e6b4a8; }
     .month-card:not(.active) .month-calendar span:nth-child(4n) { background: #dce3ec; }
+    .month-card.empty .month-calendar span { height: 8px !important; background: #e7e2da !important; }
     .month-foot { display: flex; gap: 9px; color: var(--muted); font-size: 11px; }
     .month-foot b { color: var(--ink-soft); font-weight: 600; }
 
@@ -487,6 +490,7 @@
     }
 
     .day-list, .candidate-panel { padding: 21px; }
+    .empty-month { padding: 22px 0 10px; color: var(--muted); font-size: 12px; }
 
     .day-row {
       display: grid;
@@ -818,27 +822,58 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
+    function makeMonths(rows) {
+      return rows.map(([year, month, name, count, confirmed, candidates, available]) => ({
+        id: `${year}-${month}`,
+        year,
+        name,
+        count,
+        confirmed,
+        candidates,
+        available
+      }));
+    }
+
+    const fakeMonthRows = [
+      ['2023', '01', '一月', '—', 0, 0, false], ['2023', '02', '二月', '—', 0, 0, false], ['2023', '03', '三月', '—', 0, 0, false], ['2023', '04', '四月', '—', 0, 0, false],
+      ['2023', '05', '五月', '—', 0, 0, false], ['2023', '06', '六月', '—', 0, 0, false], ['2023', '07', '七月', '—', 0, 0, false], ['2023', '08', '八月', '—', 0, 0, false],
+      ['2023', '09', '九月', '4 天', 2, 0, true], ['2023', '10', '十月', '7 天', 3, 1, true], ['2023', '11', '十一月', '5 天', 1, 0, true], ['2023', '12', '十二月', '8 天', 3, 1, true],
+      ['2024', '01', '一月', '6 天', 2, 0, true], ['2024', '02', '二月', '9 天', 3, 1, true], ['2024', '03', '三月', '4 天', 1, 0, true], ['2024', '04', '四月', '8 天', 2, 0, true],
+      ['2024', '05', '五月', '10 天', 4, 1, true], ['2024', '06', '六月', '7 天', 3, 0, true], ['2024', '07', '七月', '5 天', 2, 1, true], ['2024', '08', '八月', '11 天', 4, 1, true],
+      ['2024', '09', '九月', '6 天', 2, 0, true], ['2024', '10', '十月', '8 天', 3, 1, true], ['2024', '11', '十一月', '5 天', 1, 0, true], ['2024', '12', '十二月', '12 天', 5, 1, true],
+      ['2025', '01', '一月', '6 天', 2, 1, true], ['2025', '02', '二月', '8 天', 3, 1, true], ['2025', '03', '三月', '5 天', 1, 0, true], ['2025', '04', '四月', '7 天', 2, 1, true],
+      ['2025', '05', '五月', '9 天', 3, 1, true], ['2025', '06', '六月', '6 天', 2, 0, true], ['2025', '07', '七月', '8 天', 3, 1, true], ['2025', '08', '八月', '13 天', 4, 1, true],
+      ['2025', '09', '九月', '5 天', 2, 0, true], ['2025', '10', '十月', '10 天', 4, 1, true], ['2025', '11', '十一月', '6 天', 2, 0, true], ['2025', '12', '十二月', '14 天', 5, 1, true],
+      ['2026', '01', '一月', '6 天', 2, 1, true], ['2026', '02', '二月', '9 天', 3, 1, true], ['2026', '03', '三月', '4 天', 1, 0, true], ['2026', '04', '四月', '11 天', 4, 2, true],
+      ['2026', '05', '五月', '7 天', 2, 1, true], ['2026', '06', '六月', '8 天', 3, 1, true], ['2026', '07', '七月', '5 天', 2, 0, true], ['2026', '08', '八月', '12 天', 4, 2, true],
+      ['2026', '09', '九月', '—', 0, 0, false], ['2026', '10', '十月', '—', 0, 0, false], ['2026', '11', '十一月', '—', 0, 0, false], ['2026', '12', '十二月', '—', 0, 0, false]
+    ];
+
     const demo = {
       variants: {
         a: { name: '三年共同轨迹', hint: '时间骨架优先' },
         b: { name: '月度媒体拼贴墙', hint: '画面入口优先' },
         c: { name: '共同回看桌', hint: '两人一起整理' }
       },
-      months: [
-        { id: '2026-01', name: '一月', count: '6 天', confirmed: 2, candidates: 1 },
-        { id: '2026-02', name: '二月', count: '9 天', confirmed: 3, candidates: 1 },
-        { id: '2026-03', name: '三月', count: '4 天', confirmed: 1, candidates: 0 },
-        { id: '2026-04', name: '四月', count: '11 天', confirmed: 4, candidates: 2 },
-        { id: '2026-05', name: '五月', count: '7 天', confirmed: 2, candidates: 1 },
-        { id: '2026-06', name: '六月', count: '8 天', confirmed: 3, candidates: 1 },
-        { id: '2026-07', name: '七月', count: '5 天', confirmed: 2, candidates: 0 },
-        { id: '2026-08', name: '八月', count: '12 天', confirmed: 4, candidates: 2 },
-        { id: '2026-09', name: '九月', count: '—', confirmed: 0, candidates: 0 },
-        { id: '2026-10', name: '十月', count: '—', confirmed: 0, candidates: 0 },
-        { id: '2026-11', name: '十一月', count: '—', confirmed: 0, candidates: 0 },
-        { id: '2026-12', name: '十二月', count: '—', confirmed: 0, candidates: 0 }
+      years: [
+        { id: '2023', range: '09—12', caption: '共同档案从秋天开始' },
+        { id: '2024', range: '全年', caption: '第一次完整走过十二个月' },
+        { id: '2025', range: '全年', caption: '把普通日子也留下来' },
+        { id: '2026', range: '01—08', caption: '正在发生的这一年' }
       ],
+      months: makeMonths(fakeMonthRows),
       days: [
+        { id: '2023-09-16', date: '09.16', title: '我们开始把周末放在一起', meta: '已确认共同的一天 · 12 条消息 · 2 个媒体', kind: 'confirmed' },
+        { id: '2023-10-02', date: '10.02', title: '一场没有计划的晚饭', meta: '已确认共同的一天 · 21 条消息 · 3 个媒体', kind: 'confirmed' },
+        { id: '2023-10-28', date: '10.28', title: '还没有决定要不要留下的夜晚', meta: '待确认候选日 · 86 条已选消息 · 2 个媒体', kind: 'candidate' },
+        { id: '2024-01-05', date: '01.05', title: '新年一起整理房间', meta: '已确认共同的一天 · 16 条消息 · 5 个媒体', kind: 'confirmed' },
+        { id: '2024-02-14', date: '02.14', title: '把花放在回家的路上', meta: '已确认共同的一天 · 32 条消息 · 4 个媒体', kind: 'confirmed' },
+        { id: '2024-07-21', date: '07.21', title: '一段还在等待你们决定的旅程', meta: '待确认候选日 · 104 条已选消息 · 6 个媒体', kind: 'candidate' },
+        { id: '2025-01-01', date: '01.01', title: '新年的第一杯热水', meta: '已确认共同的一天 · 18 条消息 · 3 个媒体', kind: 'confirmed' },
+        { id: '2025-05-20', date: '05.20', title: '雨停以后去买水果', meta: '已确认共同的一天 · 27 条消息 · 5 个媒体', kind: 'confirmed' },
+        { id: '2025-09-06', date: '09.06', title: '还在整理中的搬家日', meta: '待确认候选日 · 132 条已选消息 · 4 个媒体', kind: 'candidate' },
+        { id: '2026-01-18', date: '01.18', title: '把冬天的窗帘换下来', meta: '已确认共同的一天 · 19 条消息 · 3 个媒体', kind: 'confirmed' },
+        { id: '2026-04-05', date: '04.05', title: '一起去看一场很慢的展览', meta: '已确认共同的一天 · 24 条消息 · 7 个媒体', kind: 'confirmed' },
         { id: '2026-08-18', date: '08.18', title: '风从河边吹过来', meta: '已确认共同的一天 · 18 条消息 · 4 个媒体', kind: 'confirmed' },
         { id: '2026-08-12', date: '08.12', title: '把晚饭留到很晚', meta: '已确认共同的一天 · 11 条消息 · 2 个媒体', kind: 'confirmed' },
         { id: '2026-08-06', date: '08.06', title: '还没有决定要不要留下的晚上', meta: '待确认候选日 · 146 条已选消息 · 3 个媒体', kind: 'candidate' }
@@ -871,13 +906,15 @@
     const state = {
       variant: initialVariant,
       privateMode: false,
+      activeYear: '2026',
       activeMonth: '2026-08',
       activeDay: '2026-08-18',
       activeMedia: 'river',
       observationVisible: true,
       focusMedia: null,
       playing: false,
-      candidateConfirmed: false
+      candidateConfirmed: false,
+      confirmedCandidateDay: null
     };
 
     const app = document.getElementById('app');
@@ -916,26 +953,36 @@
     }
 
     function monthButtons() {
-      return demo.months.slice(6, 9).map(month => `
+      return demo.months.filter(month => month.year === '2026').slice(6, 9).map(month => `
         <button class="month-button ${state.activeMonth === month.id ? 'active' : ''}" data-action="select-month" data-month="${month.id}">
           2026 · ${month.name}
         </button>`).join('');
     }
 
-    function monthCalendar() {
-      return '<div class="month-calendar">' + Array.from({ length: 7 }, () => '<span></span>').join('') + '</div>';
+    function monthCalendar(empty = false) {
+      return `<div class="month-calendar ${empty ? 'empty' : ''}">` + Array.from({ length: 7 }, () => '<span></span>').join('') + '</div>';
+    }
+
+    function archiveStats() {
+      return demo.months.reduce((stats, month) => ({
+        coveredMonths: stats.coveredMonths + (month.available ? 1 : 0),
+        confirmedDays: stats.confirmedDays + month.confirmed,
+        candidateDays: stats.candidateDays + month.candidates
+      }), { coveredMonths: 0, confirmedDays: 0, candidateDays: 0 });
     }
 
     function variantA() {
-      const month = demo.months.find(item => item.id === state.activeMonth) || demo.months[7];
+      const selectedYear = demo.years.find(item => item.id === state.activeYear) || demo.years[3];
+      const visibleMonths = demo.months.filter(item => item.year === state.activeYear);
+      const month = demo.months.find(item => item.id === state.activeMonth) || visibleMonths.find(item => item.available) || visibleMonths[0];
+      const visibleDays = demo.days.filter(item => item.id.startsWith(state.activeMonth) && item.kind === 'confirmed');
+      const candidateDays = demo.days.filter(item => item.id.startsWith(state.activeMonth) && item.kind === 'candidate');
+      const stats = archiveStats();
       return `
         <section class="variant-a">
           <aside class="year-rail" aria-label="年份选择">
             <p class="rail-label">三年共同轨迹</p>
-            <button class="year-button" data-action="year-note" data-year="2023">2023</button>
-            <button class="year-button" data-action="year-note" data-year="2024">2024</button>
-            <button class="year-button" data-action="year-note" data-year="2025">2025</button>
-            <button class="year-button active" data-action="year-note" data-year="2026">2026</button>
+            ${demo.years.map(year => `<button class="year-button ${state.activeYear === year.id ? 'active' : ''}" data-action="year-note" data-year="${year.id}" title="${year.caption}">${year.id}</button>`).join('')}
           </aside>
           <div class="archive-main">
             <div class="archive-hero">
@@ -953,9 +1000,9 @@
             </div>
 
             <div class="metric-strip" aria-label="共同档案概览">
-              <div class="metric"><span class="metric-number">38 个月</span><span class="metric-label">档案覆盖</span><span class="metric-caption">只表示目前纳入的时间范围</span></div>
-              <div class="metric"><span class="metric-number">12 天</span><span class="metric-label">已确认共同的一天</span><span class="metric-caption">每一天都由你们主动确认</span></div>
-              <div class="metric"><span class="metric-number">5 个</span><span class="metric-label">待确认候选日</span><span class="metric-caption">候选不是事实，可以忽略</span></div>
+              <div class="metric"><span class="metric-number">${stats.coveredMonths} 个月</span><span class="metric-label">档案覆盖</span><span class="metric-caption">从 2023.09 到 2026.08 的已纳入月份</span></div>
+              <div class="metric"><span class="metric-number">${stats.confirmedDays} 天</span><span class="metric-label">已确认共同的一天</span><span class="metric-caption">每一天都由你们主动确认</span></div>
+              <div class="metric"><span class="metric-number">${stats.candidateDays} 个</span><span class="metric-label">待确认候选日</span><span class="metric-caption">候选不是事实，可以忽略</span></div>
             </div>
 
             <div class="state-note">
@@ -965,36 +1012,39 @@
 
             <div style="height:28px"></div>
             <div class="year-summary">
-              <div><h3>2026 · 共同生活的时间骨架</h3><span class="muted small">选择一个月份，进入月度媒体拼贴墙</span></div>
+              <div><h3>${selectedYear.id} · ${selectedYear.caption}</h3><span class="muted small">${selectedYear.range} · 这一年有 ${visibleMonths.filter(item => item.available).length} 个月已经纳入共同空间</span></div>
               <div class="chip-row"><span class="legend"><i class="solid"></i>已确认</span><span class="legend"><i class="dashed"></i>待确认</span></div>
             </div>
             <div class="month-grid">
               ${demo.months.map(item => `
-                <button class="month-card ${state.activeMonth === item.id ? 'active' : ''}" data-action="select-month" data-month="${item.id}">
+                ${item.year === state.activeYear ? `<button class="month-card ${state.activeMonth === item.id ? 'active' : ''} ${item.available ? '' : 'empty'}" data-action="select-month" data-month="${item.id}">
                   <div class="month-top"><span class="month-name">${item.name}</span><span class="month-count">${item.count}</span></div>
-                  ${monthCalendar()}
-                  <div class="month-foot"><span><b>${item.confirmed}</b> 天确认</span><span><b>${item.candidates}</b> 个候选</span></div>
-                </button>`).join('')}
+                  ${monthCalendar(!item.available)}
+                  <div class="month-foot"><span><b>${item.available ? item.confirmed : '—'}</b> 天确认</span><span><b>${item.available ? item.candidates : '—'}</b> 个候选</span></div>
+                </button>` : ''}`).join('')}
             </div>
 
             <div class="archive-lower">
               <section class="surface day-list">
-                <div class="section-heading"><h3>八月的共同的一天</h3><button class="text-button" data-action="switch-variant" data-variant="b">看媒体拼贴 →</button></div>
-                ${demo.days.slice(0, 2).map(day => `
+                <div class="section-heading"><h3>${month.name}的共同的一天</h3><button class="text-button" data-action="switch-variant" data-variant="b">看媒体拼贴 →</button></div>
+                ${visibleDays.length ? visibleDays.map(day => `
                   <div class="day-row">
-                    <div class="day-date">2026<br><strong>${day.date}</strong></div>
+                    <div class="day-date">${day.id.slice(0, 4)}<br><strong>${day.date}</strong></div>
                     <div><div class="day-title">${day.title}</div><div class="day-meta">${day.meta}</div></div>
                     <button class="day-link" data-action="open-day" data-day="${day.id}">打开</button>
-                  </div>`).join('')}
+                  </div>`).join('') : `<div class="empty-month">这个月份目前还没有已确认的共同的一天。可以先查看月份覆盖，或从“加入一段材料”开始。</div>`}
               </section>
               <aside class="surface candidate-panel">
                 <div class="section-heading"><h3>待确认候选日</h3><span class="tag gold">不自动归档</span></div>
                 <p class="candidate-explain">系统只陈列客观材料和来源，不替你们决定这是不是值得留下的一天。</p>
-                <div class="candidate-item">
-                  <div class="candidate-date"><strong>2026.08.06</strong><span class="state-pill ${state.candidateConfirmed ? 'confirmed' : 'candidate'}">${state.candidateConfirmed ? '已确认' : '待你们决定'}</span></div>
-                  <p>146 条已选消息 · 3 个媒体片段 · 时间范围 18:02—22:17</p>
-                  <div class="button-row"><button class="button quiet" data-action="open-day" data-day="2026-08-06">查看来源</button><button class="text-button" data-action="confirm-candidate">${state.candidateConfirmed ? '已写入时间线' : '确认这一天'}</button></div>
-                </div>
+                ${candidateDays.length ? candidateDays.map(day => {
+                  const confirmed = state.candidateConfirmed && state.confirmedCandidateDay === day.id;
+                  return `<div class="candidate-item">
+                    <div class="candidate-date"><strong>${day.id.replaceAll('-', '.')}</strong><span class="state-pill ${confirmed ? 'confirmed' : 'candidate'}">${confirmed ? '已确认' : '待你们决定'}</span></div>
+                    <p>${day.meta.replace('待确认候选日 · ', '')}</p>
+                    <div class="button-row"><button class="button quiet" data-action="open-day" data-day="${day.id}">查看来源</button><button class="text-button" data-action="confirm-candidate" data-day="${day.id}">${confirmed ? '已写入时间线' : '确认这一天'}</button></div>
+                  </div>`;
+                }).join('') : `<div class="empty-month">这个月份暂时没有待确认候选日。</div>`}
               </aside>
             </div>
           </div>
@@ -1164,7 +1214,7 @@
 
     function render() {
       const content = state.variant === 'a' ? variantA() : state.variant === 'b' ? variantB() : variantC();
-      app.className = `experience variant-${state.variant} ${state.privateMode ? 'privacy-on' : ''}`;
+      app.className = `experience ${state.privateMode ? 'privacy-on' : ''}`;
       app.innerHTML = `${header()}${content}${focusLayer()}${switcher()}`;
       bind();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1182,6 +1232,7 @@
     function selectedDay(dayId) {
       const day = demo.days.find(item => item.id === dayId);
       if (day) state.activeDay = day.id;
+      state.activeYear = dayId.slice(0, 4);
       state.activeMonth = dayId.slice(0, 7);
     }
 
@@ -1203,12 +1254,20 @@
           return;
         }
         if (action === 'select-month') {
+          state.activeYear = element.dataset.month.slice(0, 4);
           state.activeMonth = element.dataset.month;
           render();
           toast(`已定位到 ${element.dataset.month.replace('-', ' · ')}`);
           return;
         }
-        if (action === 'year-note') { toast(`${element.dataset.year} 年的时间带将在下一版接入完整材料`); return; }
+        if (action === 'year-note') {
+          state.activeYear = element.dataset.year;
+          const firstCoveredMonth = demo.months.find(item => item.year === state.activeYear && item.available);
+          state.activeMonth = firstCoveredMonth ? firstCoveredMonth.id : `${state.activeYear}-01`;
+          render();
+          toast(`已定位到 ${element.dataset.year} 年 · ${demo.years.find(item => item.id === element.dataset.year).caption}`);
+          return;
+        }
         if (action === 'open-day') {
           selectedDay(element.dataset.day);
           if (state.variant === 'a') setVariant('b');
@@ -1238,7 +1297,14 @@
           return;
         }
         if (action === 'toggle-observation') { state.observationVisible = !state.observationVisible; render(); toast(state.observationVisible ? 'AI 观察已重新显示' : 'AI 观察已在本次页面中隐藏'); return; }
-        if (action === 'confirm-candidate') { state.candidateConfirmed = true; state.activeDay = '2026-08-06'; render(); toast('已在本次原型中确认这一天；真实产品还需要双方确认流程'); return; }
+        if (action === 'confirm-candidate') {
+          state.candidateConfirmed = true;
+          state.confirmedCandidateDay = element.dataset.day;
+          selectedDay(element.dataset.day);
+          render();
+          toast('已在本次原型中确认这一天；真实产品还需要双方确认流程');
+          return;
+        }
         if (action === 'add-material') { toast('原型占位：下一步可接入“导入批次 → 筛选范围”流程'); return; }
         if (action === 'show-source') { toast('原型占位：这里将打开消息级来源、导入批次和关联范围'); return; }
       }));
