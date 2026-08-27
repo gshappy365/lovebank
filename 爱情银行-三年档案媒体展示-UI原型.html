@@ -1,0 +1,208 @@
+<!doctype html>
+<!--
+  THROWAWAY UI PROTOTYPE
+  Question: 三年的聊天、照片和视频，应以何种页面结构让两位成员愿意共同回看？
+  Three variants of the media archive, switchable with ?variant=A|B|C.
+  This prototype uses fictional sample materials only and keeps all state in memory.
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>爱情银行 · 三年档案媒体展示 UI 原型</title>
+  <style>
+    :root {
+      --ink:#26333a; --muted:#758187; --paper:#f5f2ec; --line:#e2ddd4;
+      --blue:#719ab7; --blue-deep:#416b88; --peach:#efb29f; --rose:#cf7880;
+      --cream:#fffdf8; --navy:#17232d; --gold:#d6b15e; --radius:22px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; background:#e8e5de; color:var(--ink); }
+    button { font:inherit; cursor:pointer; }
+    .prototype-note { display:flex; justify-content:space-between; gap:14px; align-items:center; padding:10px 4vw; background:#26333a; color:#f6f1e7; font-size:12px; letter-spacing:.02em; }
+    .prototype-note strong { color:#f4c6b5; }
+    .prototype-note span:last-child { opacity:.75; }
+    .site-bar { height:72px; padding:0 4vw; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(38,51,58,.1); background:rgba(255,253,248,.92); backdrop-filter:blur(12px); position:sticky; top:0; z-index:5; }
+    .brand { display:flex; gap:10px; align-items:center; font-weight:760; letter-spacing:.02em; }
+    .heart { width:34px; height:34px; display:grid; place-items:center; border-radius:12px; color:#fff; background:linear-gradient(135deg,#f0b5a9,#c86478); box-shadow:0 8px 20px rgba(197,91,111,.24); }
+    .brand small { display:block; margin-top:1px; color:var(--muted); font-size:10px; font-weight:500; letter-spacing:0; }
+    .bar-actions { display:flex; gap:8px; align-items:center; }
+    .avatar-pair { display:flex; padding-right:7px; }
+    .avatar-pair i { width:27px; height:27px; display:grid; place-items:center; border:2px solid var(--cream); border-radius:50%; color:#456579; background:#d8e7e5; font-size:10px; font-style:normal; }
+    .avatar-pair i + i { margin-left:-7px; background:#f1d8ce; color:#965b67; }
+    .quiet-button, .solid-button { border:0; border-radius:999px; padding:9px 14px; font-size:12px; font-weight:700; }
+    .quiet-button { color:var(--blue-deep); background:#e9f0f4; }
+    .solid-button { color:#fff; background:var(--blue-deep); box-shadow:0 8px 17px rgba(65,107,136,.18); }
+    .soft-chip { display:inline-flex; align-items:center; gap:5px; border-radius:999px; padding:6px 9px; color:#66787f; background:#eff1ed; font-size:11px; font-weight:650; }
+    .eyebrow { color:var(--blue-deep); font-size:11px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; }
+    .section-title { margin:7px 0 0; font-size:clamp(27px,4vw,48px); line-height:1.12; letter-spacing:-.06em; font-family:Georgia, "Songti SC", serif; font-weight:500; }
+    .subcopy { color:var(--muted); font-size:14px; line-height:1.7; }
+    .private .tile::after, .private .cover-art::after, .private .film-image::after { content:"私密模式"; position:absolute; inset:0; display:grid; place-items:center; color:rgba(255,255,255,.86); background:rgba(25,37,42,.7); backdrop-filter:blur(12px); font-size:12px; font-weight:800; letter-spacing:.08em; }
+    .private .chat-quote, .private .event-copy { color:transparent!important; background:linear-gradient(90deg,#d9ddda 40%,#edf0ec 40%,#edf0ec 70%,#d9ddda 70%)!important; border-radius:6px; user-select:none; }
+
+    /* Variant A: Editorial chapter */
+    .variant-a { min-height:calc(100vh - 114px); background:var(--paper); padding:38px 4vw 112px; }
+    .a-layout { display:grid; grid-template-columns:210px minmax(0,1fr); gap:40px; max-width:1440px; margin:0 auto; }
+    .a-rail { align-self:start; position:sticky; top:100px; padding:19px 0 0 3px; }
+    .a-rail .rail-title { color:#8a9694; font-size:11px; font-weight:760; letter-spacing:.12em; }
+    .year-list { margin:19px 0 31px; padding:0; list-style:none; border-left:1px solid #cfd7d5; }
+    .year-list li { position:relative; padding:0 0 23px 18px; color:#899394; font-family:Georgia,serif; font-size:16px; }
+    .year-list li::before { content:""; position:absolute; left:-4px; top:7px; width:7px; height:7px; border-radius:50%; background:#c5cdca; }
+    .year-list li.active { color:var(--ink); font-size:25px; }
+    .year-list li.active::before { left:-7px; top:8px; width:13px; height:13px; background:var(--rose); box-shadow:0 0 0 5px rgba(207,120,128,.14); }
+    .rail-stat { border-top:1px solid var(--line); padding-top:18px; color:#69777c; font-size:12px; line-height:1.65; }
+    .rail-stat b { display:block; color:var(--ink); font-family:Georgia,serif; font-size:25px; font-weight:500; }
+    .chapter-head { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin:7px 0 27px; }
+    .chapter-head .subcopy { max-width:325px; margin:0; }
+    .chapter-paper { max-width:980px; overflow:hidden; border:1px solid #e8e2d8; border-radius:28px; background:var(--cream); box-shadow:0 26px 70px rgba(54,56,49,.08); }
+    .chapter-hero { min-height:330px; padding:37px; display:grid; grid-template-columns:minmax(230px,1.08fr) minmax(220px,.92fr); gap:22px; background:linear-gradient(150deg,#f8f4ed,#e9f0eb); }
+    .chapter-copy { display:flex; flex-direction:column; justify-content:space-between; }
+    .chapter-copy h2 { max-width:390px; margin:10px 0; font-family:Georgia,"Songti SC",serif; font-size:clamp(32px,4vw,54px); line-height:1.06; letter-spacing:-.06em; font-weight:500; }
+    .chapter-copy p { max-width:410px; margin:0; color:#5f6d70; font-size:14px; line-height:1.75; }
+    .chapter-meta { display:flex; gap:8px; flex-wrap:wrap; }
+    .highlight-grid { display:grid; grid-template-columns:1.25fr .75fr; grid-template-rows:1fr 1fr; gap:10px; min-height:253px; }
+    .cover-art { position:relative; overflow:hidden; border-radius:19px; min-height:115px; }
+    .cover-art.tall { grid-row:span 2; background:radial-gradient(circle at 70% 28%,#f6cc94 0 6%,transparent 6.5%), linear-gradient(145deg,#677e7d 0 35%,#f4b395 35% 62%,#d98577 62%); }
+    .cover-art.tall::before { content:""; position:absolute; width:112px; height:112px; bottom:-20px; left:19px; border:10px solid rgba(255,250,235,.62); border-radius:50%; }
+    .cover-art.blue { background:linear-gradient(125deg,#c5dfe2,#709aae 55%,#d5e1ce); }
+    .cover-art.blue::before { content:"☕"; position:absolute; right:19px; bottom:13px; font-size:35px; filter:drop-shadow(0 5px 7px rgba(0,0,0,.15)); }
+    .cover-art.video { display:flex; align-items:flex-end; padding:12px; background:linear-gradient(145deg,#3c5064,#b3c7b9 57%,#efc2aa); color:#fff; }
+    .cover-art.video::before { content:"▶"; position:absolute; top:19px; left:19px; display:grid; place-items:center; width:31px; height:31px; border:1px solid rgba(255,255,255,.62); border-radius:50%; font-size:12px; }
+    .cover-art span { position:relative; font-size:11px; font-weight:750; }
+    .chapter-body { padding:31px 37px 38px; }
+    .dayline { position:relative; margin:0; padding:0; list-style:none; }
+    .dayline::before { content:""; position:absolute; left:7px; top:5px; bottom:4px; width:1px; background:#d6e0df; }
+    .dayline li { position:relative; display:grid; grid-template-columns:58px minmax(0,1fr); gap:17px; padding:0 0 24px; }
+    .dayline li::before { content:""; position:absolute; top:5px; left:2px; width:11px; height:11px; border:2px solid var(--cream); border-radius:50%; background:var(--blue); box-shadow:0 0 0 1px #b7cbc9; }
+    .dayline time { padding-left:19px; color:#8b9898; font-size:11px; font-weight:750; }
+    .chat-quote { padding:0 0 4px; color:#334047; font-size:15px; line-height:1.6; }
+    .chat-quote b { color:#7894a3; font-size:12px; }
+    .adjacent { display:inline-flex; gap:6px; align-items:center; margin-top:5px; padding:6px 9px; border-radius:8px; color:#6b797d; background:#f2f5f1; font-size:11px; }
+    .small-photo { position:relative; overflow:hidden; width:min(270px,100%); height:150px; margin-top:10px; border-radius:13px; background:linear-gradient(135deg,#eac1b1,#efdbc1 45%,#86998d 45%); }
+    .small-photo::before { content:""; position:absolute; width:80px; height:80px; right:33px; top:16px; border-radius:50%; background:rgba(255,250,228,.7); }
+    .small-photo span { position:absolute; left:12px; bottom:10px; color:#fff; font-size:11px; font-weight:800; }
+
+    /* Variant B: Visual month mosaic */
+    .variant-b { min-height:calc(100vh - 114px); padding:27px 3vw 110px; color:#ecf3f1; background:#17232d; }
+    .mosaic-head { display:grid; grid-template-columns:1fr auto; gap:20px; max-width:1440px; margin:0 auto 24px; align-items:end; }
+    .variant-b .eyebrow { color:#9ec7dd; }
+    .mosaic-head .section-title { color:#fffaf0; }
+    .mosaic-head .subcopy { max-width:470px; margin:10px 0 0; color:#a9b9ba; }
+    .month-nav { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .month-nav button { border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:8px 12px; color:#aac0c2; background:transparent; font-size:12px; }
+    .month-nav button.selected { border-color:#f3c8aa; color:#17232d; background:#f3c8aa; font-weight:800; }
+    .mosaic-shell { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; max-width:1440px; margin:0 auto; }
+    .mosaic-board { padding:18px; overflow:hidden; border:1px solid rgba(225,241,237,.14); border-radius:27px; background:#20303a; }
+    .mosaic-caption { display:flex; justify-content:space-between; align-items:center; padding:2px 5px 17px; color:#9eb2b2; font-size:12px; }
+    .mosaic-caption b { color:#fff7e7; font-size:15px; }
+    .mosaic-grid { display:grid; grid-auto-flow:dense; grid-template-columns:repeat(6,minmax(86px,1fr)); grid-auto-rows:83px; gap:8px; }
+    .tile { position:relative; overflow:hidden; min-width:0; border:0; border-radius:14px; text-align:left; color:#fff; background:#607f90; isolation:isolate; }
+    .tile::before { content:""; position:absolute; z-index:-1; inset:0; transition:transform .35s ease; }
+    .tile:hover::before { transform:scale(1.08); }
+    .tile span { position:absolute; left:10px; bottom:9px; max-width:80%; text-shadow:0 1px 5px rgba(0,0,0,.45); font-size:10px; font-weight:800; line-height:1.35; }
+    .tile em { position:absolute; right:8px; top:8px; padding:3px 5px; border-radius:5px; background:rgba(11,21,26,.42); color:#fff; font-size:9px; font-style:normal; font-weight:800; }
+    .tile.a { grid-row:span 2; grid-column:span 2; background:#b6686d; }.tile.a::before{background:radial-gradient(circle at 65% 32%,#f5dda7 0 8%,transparent 8.5%),linear-gradient(145deg,#314f59,#c48477 54%,#f1bd9c)}
+    .tile.b { grid-column:span 2; background:#91b4af; }.tile.b::before{background:linear-gradient(135deg,#dae7df 0 22%,#6f9f99 22% 52%,#f2bf9b 52%)}
+    .tile.c { grid-row:span 2; background:#789aba; }.tile.c::before{background:linear-gradient(150deg,#587c9a,#d4e4d7 48%,#e5b693 49%)}
+    .tile.d { grid-column:span 2; background:#d49b82; }.tile.d::before{background:radial-gradient(ellipse at 28% 70%,#f4e5c2 0 18%,transparent 18.5%),linear-gradient(125deg,#986a67,#eba781)}
+    .tile.e { grid-row:span 2; background:#4b6c70; }.tile.e::before{background:linear-gradient(135deg,#274253,#5f8580 53%,#e7c99e 54%)}
+    .tile.f { grid-column:span 2; background:#a9c4be; }.tile.f::before{background:linear-gradient(150deg,#dce5cd,#9bbcb3 47%,#e39d86 48%)}
+    .tile.g { background:#936d87; }.tile.g::before{background:radial-gradient(circle at 70% 30%,#f3c8a5 0 13%,transparent 13.5%),linear-gradient(145deg,#4f5c77,#b27686)}
+    .tile.h { grid-column:span 2; background:#c69d6e; }.tile.h::before{background:linear-gradient(135deg,#e6d39c,#b77a62 45%,#446875 46%)}
+    .tile.i { grid-row:span 2; background:#668a86; }.tile.i::before{background:linear-gradient(150deg,#a7d0c1,#5f7f7f 50%,#d99d80 51%)}
+    .tile.j { background:#ddbd8a; }.tile.j::before{background:linear-gradient(135deg,#f0d8a6,#d59779 48%,#6d8e87 49%)}
+    .mosaic-rail { display:flex; flex-direction:column; gap:13px; }
+    .rail-card { padding:18px; border:1px solid rgba(225,241,237,.14); border-radius:19px; background:#20303a; }
+    .rail-card h3 { margin:0 0 9px; color:#fff7e7; font-family:Georgia,serif; font-size:20px; font-weight:500; }
+    .rail-card p { margin:0; color:#a8bbbb; font-size:12px; line-height:1.7; }
+    .day-marker { display:flex; gap:10px; align-items:center; margin:14px 0 11px; padding:10px; border-radius:12px; background:rgba(117,170,188,.13); }
+    .day-marker i { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; color:#d8f0ef; background:#527e91; font-size:10px; font-style:normal; }
+    .day-marker b { display:block; color:#e7efea; font-size:12px; }.day-marker small { color:#9db0b0; font-size:10px; }
+    .mosaic-mini-line { display:grid; gap:6px; margin-top:15px; padding-top:14px; border-top:1px solid rgba(225,241,237,.11); }
+    .mosaic-mini-line div { display:flex; justify-content:space-between; color:#a8bbbb; font-size:11px; }.mosaic-mini-line b { color:#e8f0ec; font-weight:650; }
+
+    /* Variant C: Archive cabinet */
+    .variant-c { min-height:calc(100vh - 114px); padding:35px 4vw 112px; background:#e6eaeb; }
+    .cabinet-frame { max-width:1440px; margin:0 auto; overflow:hidden; border:1px solid #ccd6d6; border-radius:26px; background:#f8f9f7; box-shadow:0 25px 70px rgba(43,56,57,.12); }
+    .cabinet-head { display:grid; grid-template-columns:1fr auto; gap:25px; align-items:end; padding:29px 33px 22px; border-bottom:1px solid #d9dfdc; }
+    .cabinet-head .section-title { max-width:590px; font-size:clamp(28px,3.5vw,46px); }.cabinet-head .subcopy { max-width:500px; margin:10px 0 0; }
+    .cabinet-actions { display:flex; gap:8px; align-items:center; }
+    .cabinet-legend { display:flex; justify-content:space-between; gap:16px; padding:12px 33px; border-bottom:1px solid #d9dfdc; color:#728184; font-size:11px; }.legend-key { display:flex; flex-wrap:wrap; gap:12px; }.legend-key span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#d4777f}.legend-key span:nth-child(2)::before{background:#88aebb}.legend-key span:nth-child(3)::before{background:#d9b261}
+    .cabinet-body { display:grid; grid-template-columns:1fr 286px; }
+    .archive-columns { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)); min-height:550px; }
+    .archive-year { position:relative; padding:24px 18px 27px; border-right:1px solid #d9dfdc; }
+    .archive-year:last-child { border-right:0; }.archive-year h3 { display:flex; align-items:baseline; justify-content:space-between; margin:0 0 19px; color:#35474e; font-family:Georgia,serif; font-size:30px; font-weight:500; }.archive-year h3 small{color:#91a1a0;font-family:inherit;font-size:11px;font-weight:500}
+    .month-track { position:relative; display:grid; gap:13px; }.month-track::before { content:""; position:absolute; top:3px; bottom:2px; left:5px; width:1px; background:#c6d2d1; }
+    .month-event { position:relative; padding-left:20px; }.month-event::before{content:"";position:absolute;top:5px;left:1px;width:8px;height:8px;border:2px solid #f8f9f7;border-radius:50%;background:#7da4b0;box-shadow:0 0 0 1px #a8c0c0}.month-event.candidate::before{background:#f8f9f7;border-color:#d4ac63;box-shadow:none}.month-event .month { color:#75878a; font-size:10px; font-weight:800; letter-spacing:.08em; }.month-event .event-copy { margin:4px 0 0; color:#43545a; font-size:13px; line-height:1.45; }.mini-stack { display:flex; gap:3px; margin-top:7px; }.mini-stack i { width:27px; height:19px; border-radius:4px; background:linear-gradient(135deg,#eab39d,#789ca7); }.mini-stack i:nth-child(2){background:linear-gradient(135deg,#6c8c8b,#ead2a9)}.mini-stack i:nth-child(3){background:linear-gradient(135deg,#b57382,#e8c08b)}
+    .cabinet-drawer { padding:25px 21px; background:#edf1ef; }.cabinet-drawer h3 { margin:0; color:#41555c; font-family:Georgia,serif; font-size:21px; font-weight:500; }.cabinet-drawer .drawer-date{margin:7px 0 17px;color:#7e9092;font-size:11px}.film-image { position:relative; overflow:hidden; height:158px; border-radius:14px; background:linear-gradient(135deg,#e6b293,#476977 51%,#d5dcae 52%); }.film-image::before{content:"";position:absolute;width:70px;height:70px;right:29px;top:30px;border:8px solid rgba(255,245,224,.7);border-radius:50%}.drawer-tags { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; }.drawer-chat { padding:11px; border-radius:10px; background:#f9fbf9; color:#667578; font-size:12px; line-height:1.6; }.drawer-chat b { color:#56778c; }.drawer-link { display:block; margin-top:13px; color:#416b88; font-size:12px; font-weight:800; text-decoration:none; }
+
+    /* Shared floating control + visible state */
+    .state-panel { position:fixed; left:18px; bottom:21px; z-index:12; max-width:280px; padding:10px 12px; border:1px dashed rgba(255,255,255,.45); border-radius:11px; color:#f4f5ee; background:rgba(27,39,43,.88); box-shadow:0 7px 24px rgba(0,0,0,.17); font-size:10px; line-height:1.55; backdrop-filter:blur(9px); }
+    .state-panel b { color:#f4c5b2; }.prototype-switcher { position:fixed; z-index:13; bottom:19px; left:50%; display:flex; align-items:center; gap:8px; min-width:315px; padding:7px; border:1px solid rgba(255,255,255,.3); border-radius:999px; color:#f7f3eb; background:rgba(28,39,43,.94); box-shadow:0 12px 35px rgba(0,0,0,.24); transform:translateX(-50%); backdrop-filter:blur(12px); }.prototype-switcher button { display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:50%; color:#25343b; background:#f7e5d7; font-size:20px; }.prototype-switcher div { min-width:217px; text-align:center; font-size:11px; line-height:1.28; }.prototype-switcher b { display:block; color:#fff; font-size:12px; }.prototype-switcher span { color:#afc0bf; }
+    @media (max-width:900px) { .a-layout{grid-template-columns:1fr}.a-rail{display:flex;gap:20px;align-items:center;position:static;padding:0}.year-list{display:flex;gap:16px;margin:0;border:0}.year-list li{padding:0;font-size:13px}.year-list li::before{display:none}.year-list li.active{font-size:18px}.rail-stat{margin-left:auto;border:0;padding:0;text-align:right}.chapter-head{align-items:flex-start;flex-direction:column}.mosaic-shell{grid-template-columns:1fr}.mosaic-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cabinet-body{grid-template-columns:1fr}.cabinet-drawer{border-top:1px solid #d9dfdc}.archive-columns{min-height:auto}.cabinet-head{grid-template-columns:1fr}.cabinet-actions{display:none} }
+    @media (max-width:620px) { .prototype-note{padding:9px 14px}.prototype-note span:last-child{display:none}.site-bar{height:63px;padding:0 16px}.bar-actions .avatar-pair{display:none}.quiet-button{padding:8px 10px}.variant-a,.variant-b,.variant-c{padding-left:14px;padding-right:14px}.chapter-paper{border-radius:19px}.chapter-hero{grid-template-columns:1fr;padding:22px;min-height:0}.highlight-grid{grid-template-rows:110px 110px;min-height:0}.chapter-body{padding:24px 22px}.mosaic-head{grid-template-columns:1fr}.month-nav{justify-content:flex-start}.mosaic-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:83px;gap:6px}.mosaic-board{padding:10px}.mosaic-rail{grid-template-columns:1fr}.cabinet-frame{border-radius:18px}.cabinet-head{padding:23px 20px 16px}.cabinet-legend{padding:10px 20px}.cabinet-legend > span{display:none}.archive-columns{overflow-x:auto;grid-template-columns:repeat(3,200px)}.archive-year{min-height:500px}.state-panel{display:none}.prototype-switcher{bottom:13px;min-width:283px}.prototype-switcher div{min-width:183px}.chapter-copy h2{font-size:37px} }
+  </style>
+</head>
+<body>
+  <main id="prototype"></main>
+  <script>
+    const meta = {
+      A: { name: '生活章节', state: 'surface=共同的一天 · hierarchy=叙事优先 · media=1—3 个成员确认亮点' },
+      B: { name: '月度拼贴墙', state: 'surface=2025 年 8 月 · hierarchy=视觉优先 · ordering=严格按时间' },
+      C: { name: '时间档案柜', state: 'surface=三年轨迹 · hierarchy=年份优先 · details=右侧来源抽屉' }
+    };
+    let variant = (new URLSearchParams(location.search).get('variant') || 'A').toUpperCase();
+    if (!meta[variant]) variant = 'A';
+    let privateMode = false;
+    const root = document.getElementById('prototype');
+
+    const topBar = () => `
+      <div class="prototype-note"><span><strong>THROWAWAY UI PROTOTYPE</strong> · 仅用于选择三年档案的展示结构</span><span>样例均为虚构材料 · 不会保存</span></div>
+      <header class="site-bar">
+        <div class="brand"><span class="heart">♥</span><span>爱情银行<small>只属于你们的共同生活档案</small></span></div>
+        <div class="bar-actions"><span class="avatar-pair"><i>你</i><i>TA</i></span><button class="quiet-button" data-privacy>◌ 私密模式</button><button class="solid-button">三年轨迹</button></div>
+      </header>`;
+
+    const variantA = () => `
+      <section class="variant-a ${privateMode ? 'private' : ''}">
+        <div class="a-layout">
+          <aside class="a-rail"><div class="rail-title">三年共同轨迹</div><ul class="year-list"><li>2023</li><li>2024</li><li class="active">2025</li><li>2026</li></ul><div class="rail-stat"><b>08 / 22</b>2025 年 8 月 · 21 个已确认日<br>还有 4 个候选日等待你们决定</div></aside>
+          <div>
+            <div class="chapter-head"><div><div class="eyebrow">共同的一天 · 已由你们确认</div><h1 class="section-title">不是特别的一天，<br>但很想再走一遍。</h1></div><p class="subcopy">这是“聊天与画面交织”的日内章节。只有成员确认的少量媒体亮点留在首屏，其余材料按时间慢慢展开。</p></div>
+            <article class="chapter-paper">
+              <div class="chapter-hero"><div class="chapter-copy"><div><div class="eyebrow">2025 / 08 / 22 · 周五</div><h2>傍晚的风，和阳台上的一顿饭。</h2><p>从买面包的消息，到盖在腿上的毯子。你们把这段普通的傍晚，留成了一页可以回看的生活章节。</p></div><div class="chapter-meta"><span class="soft-chip">已确认</span><span class="soft-chip">5 条聊天</span><span class="soft-chip">2 张照片 · 1 段视频</span></div></div>
+              <div class="highlight-grid"><div class="cover-art tall"></div><div class="cover-art blue"></div><div class="cover-art video"><span>▶ 00:18 · 有声音</span></div></div></div>
+              <div class="chapter-body"><div class="eyebrow">从早到晚 · 仅展示已纳入的材料</div><ol class="dayline"><li><time>08:10</time><div><p class="chat-quote"><b>你</b> 早上好，我已经买到你想吃的面包了。</p></div></li><li><time>18:35</time><div><p class="chat-quote"><b>你</b> 风有一点凉，我把毯子也拿出来了。</p><div class="small-photo"><span>一张照片 · 距上一条聊天 18 分钟</span></div><span class="adjacent">◷ 时间相邻的材料 · 可移动或解除关联</span></div></li><li><time>22:07</time><div><p class="chat-quote"><b>TA</b> 今天很开心，到家后告诉我一声。</p><span class="adjacent">▶ 视频封面 · 手动进入专注播放</span></div></li></ol><button class="quiet-button">还有 11 个原始片段</button></div>
+            </article>
+          </div>
+        </div>
+      </section>`;
+
+    const variantB = () => `
+      <section class="variant-b ${privateMode ? 'private' : ''}">
+        <div class="mosaic-head"><div><div class="eyebrow">三年共同轨迹 · 月度媒体拼贴</div><h1 class="section-title">2025 年 8 月的画面，<br>沿着时间慢慢亮起来。</h1><p class="subcopy">每一格是原始照片或视频的缩略图。拼贴只调整尺寸与留白，不改变拍摄或发送时间的顺序。</p></div><div class="month-nav"><button>6 月</button><button>7 月</button><button class="selected">8 月</button><button>9 月</button><button>10 月</button></div></div>
+        <div class="mosaic-shell"><section class="mosaic-board"><div class="mosaic-caption"><span><b>2025 / 08</b> · 286 个媒体片段</span><span>按时间顺序 · 08 / 22 已确认</span></div><div class="mosaic-grid"><button class="tile a"><em>08 / 03</em><span>晚饭后的散步</span></button><button class="tile b"><em>08 / 05</em><span>一张照片 · 18:16</span></button><button class="tile c"><em>▶ 00:12</em><span>雨后的窗</span></button><button class="tile d"><em>08 / 08</em><span>一起做的早餐</span></button><button class="tile e"><em>08 / 12</em><span>下班路上</span></button><button class="tile f"><em>08 / 16</em><span>搬家后的第一顿外卖</span></button><button class="tile g"><em>08 / 19</em><span>咖啡</span></button><button class="tile h"><em>08 / 21</em><span>阳台</span></button><button class="tile i"><em>▶ 00:18</em><span>风有一点凉</span></button><button class="tile j"><em>08 / 23</em><span>两张照片</span></button></div></section>
+        <aside class="mosaic-rail"><section class="rail-card"><div class="eyebrow">当前落点</div><h3>8 月 22 日</h3><p>当天有 5 条已选聊天、2 张照片与 1 段视频。时间相邻不等于同一事件。</p><div class="day-marker"><i>♥</i><span><b>傍晚的风，和阳台上的一顿饭</b><small>已由你们确认</small></span></div><button class="solid-button">打开共同的一天</button></section><section class="rail-card"><div class="eyebrow">待你们决定</div><h3>4 个候选日</h3><p>候选只说明可查看的材料密度，不代表系统判断它“重要”。</p><div class="mosaic-mini-line"><div><span>08 / 12</span><b>82 条消息 · 4 张照片</b></div><div><span>08 / 18</span><b>1 个视频 · 17 条消息</b></div><div><span>08 / 27</span><b>6 张照片</b></div></div></section></aside></div>
+      </section>`;
+
+    const variantC = () => `
+      <section class="variant-c ${privateMode ? 'private' : ''}">
+        <div class="cabinet-frame"><header class="cabinet-head"><div><div class="eyebrow">共同档案 · 三年时间柜</div><h1 class="section-title">把聊天、画面和声音，<br>放回它们出现的时间里。</h1><p class="subcopy">这是“年份优先”的档案柜。每一列是一个年份，媒体不抢走叙事，而是作为可进入日期的线索。</p></div><div class="cabinet-actions"><span class="soft-chip">3 年 2 个月</span><span class="soft-chip">1,248 个媒体片段</span></div></header><div class="cabinet-legend"><div class="legend-key"><span>已确认共同的一天</span><span>有媒体材料</span><span>待确认候选日</span></div><span>选择一个节点，在右侧查看来源与画面</span></div><div class="cabinet-body"><section class="archive-columns"><article class="archive-year"><h3>2023 <small>开始</small></h3><div class="month-track"><div class="month-event candidate"><div class="month">10 月</div><div class="event-copy">39 条已选消息 · 1 张照片</div></div><div class="month-event"><div class="month">12 月</div><div class="event-copy">第一次一起做饭</div><div class="mini-stack"><i></i><i></i></div></div></div></article><article class="archive-year"><h3>2024 <small>完整一年</small></h3><div class="month-track"><div class="month-event"><div class="month">03 月</div><div class="event-copy">春天的第一张合照</div><div class="mini-stack"><i></i><i></i><i></i></div></div><div class="month-event candidate"><div class="month">08 月</div><div class="event-copy">146 条消息 · 3 个媒体片段</div></div><div class="month-event"><div class="month">11 月</div><div class="event-copy">雨天的电影票</div><div class="mini-stack"><i></i></div></div></div></article><article class="archive-year"><h3>2025 <small>当前</small></h3><div class="month-track"><div class="month-event"><div class="month">05 月</div><div class="event-copy">新家的第一盏灯</div><div class="mini-stack"><i></i><i></i></div></div><div class="month-event"><div class="month">08 月</div><div class="event-copy">傍晚的风，和阳台上的一顿饭</div><div class="mini-stack"><i></i><i></i><i></i></div></div><div class="month-event candidate"><div class="month">09 月</div><div class="event-copy">58 条消息 · 2 段视频</div></div></div></article></section><aside class="cabinet-drawer"><div class="eyebrow">当前选中 · 已确认</div><h3>傍晚的风，和阳台上的一顿饭</h3><p class="drawer-date">2025 年 8 月 22 日 · 周五</p><div class="film-image"></div><div class="drawer-tags"><span class="soft-chip">2 张照片</span><span class="soft-chip">▶ 00:18</span><span class="soft-chip">5 条聊天</span></div><div class="drawer-chat"><b>18:35 · 你</b><br>风有一点凉，我把毯子也拿出来了。</div><a class="drawer-link" href="#">打开共同的一天 →</a></aside></div></div>
+      </section>`;
+
+    const pageFor = () => ({ A:variantA, B:variantB, C:variantC })[variant]();
+    const render = () => {
+      root.innerHTML = topBar() + pageFor() + `
+        <aside class="state-panel"><b>原型状态</b><br>${meta[variant].state}<br>privacy=${privateMode ? 'on' : 'off'} · data=fictional · persistence=none</aside>
+        <nav class="prototype-switcher" aria-label="原型方案切换"><button data-prev aria-label="上一种方案">←</button><div><b>${variant} · ${meta[variant].name}</b><span>使用 ← → 键或按钮切换 · URL 可分享</span></div><button data-next aria-label="下一种方案">→</button></nav>`;
+      document.querySelectorAll('[data-privacy]').forEach(button => button.addEventListener('click', () => { privateMode = !privateMode; render(); }));
+      document.querySelector('[data-prev]').addEventListener('click', () => cycle(-1));
+      document.querySelector('[data-next]').addEventListener('click', () => cycle(1));
+    };
+    const cycle = delta => { const keys = ['A','B','C']; variant = keys[(keys.indexOf(variant) + delta + keys.length) % keys.length]; const params = new URLSearchParams(location.search); params.set('variant',variant); history.replaceState({},'', `${location.pathname}?${params}`); render(); };
+    window.addEventListener('keydown', event => { const tag = document.activeElement && document.activeElement.tagName; if (['INPUT','TEXTAREA','SELECT'].includes(tag) || document.activeElement?.isContentEditable) return; if (event.key === 'ArrowLeft') cycle(-1); if (event.key === 'ArrowRight') cycle(1); });
+    render();
+  </script>
+</body>
+</html>
